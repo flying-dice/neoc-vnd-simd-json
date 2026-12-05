@@ -1,3 +1,3 @@
 [submodule ".agents/skills/neoc-module-dev"]
 	path = .agents/skills/neoc-module-dev
-	url = https://github.com/flying-dice/neoc-module-dev.git
+	url = https://github.com/flying-dice/neoc-module-dev-skill.git
