@@ -33,6 +33,7 @@ Feature: Encode my data as JSON
 
     Examples:
       | value | json  |
+      | nil   | null  |
       | 42    | 42    |
       | -7    | -7    |
       | 3.0   | 3     |

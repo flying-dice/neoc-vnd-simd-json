@@ -19,9 +19,10 @@ fn module() -> Module {
 
 impl Module {
     /// Encodes the value of a Luau expression.
+    /// The JSON for the value of a Luau expression, or the message of the error it returns.
     fn encode(&self, luau: &str) -> (Option<String>, Option<String>) {
         let value: LuaValue = self.lua.load(format!("return {luau}")).eval().unwrap();
-        self.encode.call(value).unwrap()
+        message(self.encode.call(value).unwrap())
     }
 
     fn json(&self, luau: &str) -> String {
@@ -30,10 +31,19 @@ impl Module {
     }
 
     fn refusal(&self, value: impl IntoLua) -> String {
-        let (json, err): (Option<String>, Option<String>) = self.encode.call(value).unwrap();
+        let (json, err) = message(self.encode.call(value).unwrap());
         assert!(json.is_none(), "{json:?}");
         err.unwrap()
     }
+}
+
+/// `encode`'s results with its error reduced to the error's message, after checking its kind.
+fn message((json, err): (Option<String>, Option<LuaTable>)) -> (Option<String>, Option<String>) {
+    let err = err.map(|err| {
+        assert_eq!(err.get::<String>("kind").unwrap(), "unsupported");
+        err.get::<String>("message").unwrap()
+    });
+    (json, err)
 }
 
 #[test]
@@ -91,10 +101,9 @@ fn returns_nil_and_why_for_values_json_cannot_hold() {
 }
 
 #[test]
-fn raises_when_called_with_nothing() {
+fn nothing_is_nil_and_writes_null() {
     let m = module();
-    let err = m.encode.call::<LuaValue>(()).unwrap_err().to_string();
-    assert!(err.contains("value expected"), "{err}");
+    assert_eq!(m.encode.call::<String>(()).unwrap(), "null");
 }
 
 #[test]

@@ -34,8 +34,4 @@ Feature: Know why something cannot be converted
 
   Scenario: Passing something other than text to decode is a programming error
     When I pass the number 42 to decode
-    Then the call raises "string expected"
-
-  Scenario: Calling encode with nothing is a programming error
-    When I call encode with nothing
-    Then the call raises "value expected"
+    Then the call raises "expected a string"

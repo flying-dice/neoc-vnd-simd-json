@@ -114,8 +114,8 @@ fn outcome(world: &Spec, expect: &str) -> (String, String) {
     let script = format!(
         "local simd_json = require(\"{MODULE}\")\n{HELPERS}\n\
          local ok, value, err = pcall(function() return {call} end)\n\
-         if not ok then print(\"raised\\t\" .. tostring(value)) return end\n\
-         if value == nil then print(\"nil\\t\" .. tostring(err)) return end\n{expect}\n"
+         if not ok then print(\"raised\\t\" .. (string.gsub(tostring(value), \"%s+\", \" \"))) return end\n\
+         if value == nil then print(\"nil\\t\" .. tostring(if type(err) == \"table\" then err.message else err)) return end\n{expect}\n"
     );
     let output = run(&script, true, true);
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -167,11 +167,6 @@ fn decode_encode(world: &mut Spec, json: String) {
 #[when(regex = r"^the value (.+) is encoded and decoded again$")]
 fn encode_decode(world: &mut Spec, value: String) {
     world.call = Some(format!("simd_json.decode((simd_json.encode({value})))"));
-}
-
-#[when(regex = r"^I call encode with nothing$")]
-fn encode_nothing(world: &mut Spec) {
-    world.call = Some("simd_json.encode()".into());
 }
 
 #[when(regex = r"^I pass the number (\d+) to decode$")]
@@ -291,7 +286,8 @@ fn not_found(world: &mut Spec) {
 
 /// The members of `declare <module>: { ... }`, each with whether its type is a function type.
 fn declared_members(text: &str) -> Vec<(String, bool)> {
-    let start = text.find(&format!("declare {MODULE}:")).expect("a `declare` of the module");
+    // Generated declarations type the module as `export type <module> = { ... }`.
+    let start = text.find(&format!("export type {MODULE} = {{")).expect("the module's type");
     let body = &text[start..];
     let body = &body[body.find('{').expect("a table type") + 1..body.rfind('}').expect("its end")];
     body.lines()

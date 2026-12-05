@@ -11,13 +11,22 @@ assert(doc.tags[2] == "b" and doc.none == json.null)
 print(json.encode({ name = "ada", tags = { "a", "b" } }))
 ```
 
-- `decode(text)` returns plain Lua values. JSON `null` is `simd_json.null`.
-- `encode(value)` writes compact JSON. A table whose keys are exactly 1..n is an array, an empty table is `{}`,
-  any other table is an object (number keys become strings).
-- A wrong argument raises. Text that is not JSON, or a value JSON cannot hold, returns `nil, message`.
+- `decode(text)` returns plain Lua values. JSON `null` is `simd_json.null`. Decoded arrays are marked, so an
+  empty one is written as `[]` again.
+- `encode(value)` writes compact JSON. A table whose keys are exactly 1..n is an array, an empty table is `{}`
+  unless it is an array `decode` returned, and any other table is an object (number keys become strings).
+  `nil` is written as `null`.
+- A wrong argument raises. Text that is not JSON returns `nil, err` with `err.kind == "syntax"`; a value JSON
+  cannot hold returns `nil, err` with `err.kind == "unsupported"`. Every error has a `message`.
 - Nesting is limited to 128 levels in both directions.
 
-Declarations for luau-lsp: [`types/simd_json.d.luau`](types/simd_json.d.luau).
+The API is an [mlua-ir](https://github.com/flying-dice/mlua-ir) module, so the luau-lsp declarations,
+[`types/simd_json.d.luau`](types/simd_json.d.luau), are generated from the Rust signatures and doc comments. A
+unit test fails when they are out of date, and runs every doc example. Regenerate them with
+
+```sh
+cargo run --no-default-features --example declarations > types/simd_json.d.luau
+```
 
 ## Build and test
 
@@ -58,8 +67,9 @@ docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit bench
 ```
 
 On an Apple-silicon Docker host, pinned to one CPU, simd-json was the fastest of sonic-rs, simd-json and
-serde_json behind the same code. This module runs level with cjson on a small 96-job queue (0.93–1.02× its time
-across runs, within run-to-run noise) and faster on a 500-record page (0.83–0.92×), decoding and encoding.
+serde_json behind the same code. This module runs level with cjson on a small 96-job queue (0.89–1.04× its time
+across runs, within run-to-run noise) and faster on a 500-record page (0.82–0.89×), decoding and encoding. The
+performance gate allows at most 1.1× cjson's time.
 
 ## Licence
 

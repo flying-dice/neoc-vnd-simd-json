@@ -5,18 +5,21 @@ use std::ffi::c_int;
 use mlua::ffi::{self, lua_State};
 use serde::ser::{self, Error as _, Serialize, SerializeMap, SerializeSeq, Serializer};
 
-use crate::{Failure, MAX_DEPTH};
+use crate::MAX_DEPTH;
 
-/// `encode(value)`: one string on success.
-pub(crate) unsafe fn encode(state: *mut lua_State) -> Result<c_int, Failure> {
-    unsafe {
-        if ffi::lua_gettop(state) < 1 {
-            return Err(Failure::Raise("bad argument #1 to 'encode' (value expected)".into()));
-        }
-        let json = write(&Slot { state, index: 1, depth: 0 }).map_err(Failure::Return)?;
-        ffi::lua_pushlstring_(state, json.as_ptr().cast(), json.len());
-        Ok(1)
-    }
+/// `encode(value)`: the JSON text, or why the value cannot be written as JSON. A failure of Lua itself
+/// (out of memory) is the outer error, and raises.
+pub(crate) fn encode(lua: &mlua::Lua, value: mlua::Value) -> mlua::Result<Result<Vec<u8>, String>> {
+    let mut json = Err(String::new());
+    // SAFETY: the value is the closure's first argument; the walk pops what it pushes, and the frame is
+    // emptied before returning.
+    let walked = unsafe {
+        lua.exec_raw::<()>(value, |state| {
+            json = write(&Slot { state, index: 1, depth: 0 });
+            ffi::lua_settop(state, 0);
+        })
+    };
+    walked.map(|()| json)
 }
 
 fn write(slot: &Slot) -> Result<Vec<u8>, String> {

@@ -19,14 +19,17 @@ default = ["module"]
 module = ["mlua/module"]
 
 [dependencies]
-mlua = { version = "=0.12.2", features = ["luau", "macros"] }
+mlua = { version = "=0.12.2", features = ["luau", "macros", "serde"] }
+mlua-ir = { git = "https://github.com/flying-dice/mlua-ir.git", rev = "66fbbb7cdc23fe94a41dacf755ec4e53dca270c5" }
+thiserror = "2"
 neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "a12799833b89b314e6ff3c922bdca43b3517b0a6" }
-serde = "1"
+serde = { version = "1", features = ["derive"] }
 itoa = "1"
 # Imported as `simd`, so it does not clash with this library's own name.
 simd = { package = "simd-json", version = "0.19" }
 
 [dev-dependencies]
+mlua-ir-gen = { git = "https://github.com/flying-dice/mlua-ir.git", rev = "66fbbb7cdc23fe94a41dacf755ec4e53dca270c5" }
 cucumber = "0.23"
 futures = "0.3"
 gungraun = "0.20.1"

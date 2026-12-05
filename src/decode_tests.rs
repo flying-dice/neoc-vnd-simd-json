@@ -60,19 +60,20 @@ fn every_array_shares_one_marker_published_in_the_registry() {
 fn returns_nil_and_why_for_text_that_is_not_json() {
     let (_lua, decode) = decoder();
     for text in ["{bad}", "{\"a\":1} trailing", "", "[\u{ff}]"] {
-        let (value, err): (LuaValue, Option<String>) = decode.call(text).unwrap();
-        assert!(value.is_nil() && err.is_some(), "{text:?}");
+        let (value, err): (LuaValue, Option<LuaTable>) = decode.call(text).unwrap();
+        assert!(value.is_nil(), "{text:?}");
+        assert_eq!(err.unwrap().get::<String>("kind").unwrap(), "syntax", "{text:?}");
     }
     let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
-    let (value, err): (LuaValue, Option<String>) = decode.call(deep).unwrap();
-    assert!(value.is_nil() && err.unwrap().contains("nests"));
+    let (value, err): (LuaValue, Option<LuaTable>) = decode.call(deep).unwrap();
+    assert!(value.is_nil() && err.unwrap().get::<String>("message").unwrap().contains("nests"));
 }
 
 #[test]
 fn raises_for_an_argument_that_is_not_text() {
     let (_lua, decode) = decoder();
     let err = decode.call::<LuaValue>(42).unwrap_err().to_string();
-    assert!(err.contains("string expected"), "{err}");
+    assert!(err.contains("expected a string"), "{err}");
 }
 
 #[test]

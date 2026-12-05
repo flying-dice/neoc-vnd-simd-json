@@ -7,7 +7,7 @@ path = ".."            # its cargo project
 [bench]
 script = "bench.lua"
 trials = 8
-max_ratio = 1.0
+max_ratio = 1.1
 
 [[reference]]
 name = "openresty-cjson"

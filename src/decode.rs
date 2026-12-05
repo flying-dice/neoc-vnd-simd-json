@@ -6,27 +6,32 @@ use std::fmt;
 use mlua::ffi::{self, lua_State};
 use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 
-use crate::{Failure, MAX_DEPTH};
+use crate::MAX_DEPTH;
 
-/// `decode(text)`: one value on success.
-pub(crate) unsafe fn decode(state: *mut lua_State) -> Result<c_int, Failure> {
-    unsafe {
-        if ffi::lua_type(state, 1) != ffi::LUA_TSTRING {
-            return Err(Failure::Raise("bad argument #1 to 'decode' (string expected)".into()));
-        }
-        let mut len = 0;
-        let text = ffi::lua_tolstring(state, 1, &mut len);
-        // SAFETY: the string stays on the stack (argument 1) for the whole call.
-        let bytes = std::slice::from_raw_parts(text.cast::<u8>(), len);
-        parse(state, bytes).map_err(Failure::Return)?;
-        Ok(1)
-    }
+/// `decode(text)`: the document built on the Lua stack, or why the text is not JSON. `bytes` is the
+/// call's own copy of the text, which simd-json parses in place. A failure of Lua itself (out of memory)
+/// is the outer error, and raises.
+pub(crate) fn decode(lua: &mlua::Lua, mut bytes: Vec<u8>) -> mlua::Result<Result<mlua::Value, String>> {
+    let mut failure = None;
+    // SAFETY: the closure pushes plain values on its own frame and leaves exactly the document, or
+    // nothing when the text is not JSON.
+    let built = unsafe {
+        lua.exec_raw::<mlua::Value>((), |state| {
+            let base = ffi::lua_gettop(state);
+            match parse(state, &mut bytes) {
+                Ok(()) => ffi::lua_remove(state, -2), // the array marker, below the document
+                Err(reason) => {
+                    ffi::lua_settop(state, base);
+                    failure = Some(reason);
+                }
+            }
+        })
+    };
+    built.map(|document| failure.map_or(Ok(document), Err))
 }
 
-unsafe fn parse(state: *mut lua_State, bytes: &[u8]) -> Result<(), String> {
-    // simd-json parses in place, so it needs its own copy.
-    let mut owned = bytes.to_vec();
-    let mut de = simd::Deserializer::from_slice(&mut owned).map_err(|e| e.to_string())?;
+unsafe fn parse(state: *mut lua_State, bytes: &mut [u8]) -> Result<(), String> {
+    let mut de = simd::Deserializer::from_slice(bytes).map_err(|e| e.to_string())?;
     // SAFETY: a C function starts with room for the marker; the decoded value goes on top of it.
     let marker = unsafe {
         crate::push_array_metatable(state);

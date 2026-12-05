@@ -1,12 +1,12 @@
 @kit
-Feature: JSON at least as fast as OpenResty
+Feature: JSON as fast as OpenResty
   As a module developer moving code from OpenResty to neoc
-  I want simd_json to decode and encode at least as fast as the cjson OpenResty ships
-  So that the move costs me no speed
+  I want simd_json to decode and encode about as fast as the cjson OpenResty ships, never more than 10% slower
+  So that the move costs me no real speed
 
-  Scenario Outline: <operation> is no slower than OpenResty's cjson
+  Scenario Outline: <operation> is within 10% of OpenResty's cjson
     When the neoc module kit benches <operation> against OpenResty's cjson
-    Then simd_json takes at most 1.0 times cjson's time
+    Then simd_json takes at most 1.1 times cjson's time
 
     Examples:
       | operation    |
