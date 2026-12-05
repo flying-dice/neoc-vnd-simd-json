@@ -1,0 +1,3 @@
+[submodule ".agents/skills/neoc-modules"]
+	path = .agents/skills/neoc-modules
+	url = ../neoc-module-skills
