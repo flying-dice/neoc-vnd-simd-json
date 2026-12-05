@@ -1,11 +1,15 @@
-//! The executable spec: the Gherkin features in `features/`, run against the real `neoc` binary.
+//! The executable spec: the Gherkin features in `features/`, run against the built module as a black box.
 //!
-//! Each scenario becomes one Luau script that requires the built module from an install folder on
-//! LUA_CPATH, as a user's script would. JSON is compared here with serde_json, independently of the
-//! module; Luau values are compared in Luau. `@kit` scenarios run the neoc module kit's bench and are
-//! skipped unless SPEC_KIT=1.
+//! The neoc module kit runs it (`neoc-module-kit spec`): it builds the release library, benches it, then
+//! runs this with the kit's `neoc` and the library it built. This file never builds or looks for the
+//! library itself:
 //!
-//!     NEOC=/path/to/neoc cargo test --test spec
+//! - `NEOC`: the neoc binary to run scenarios with.
+//! - `SPEC_LIBRARY`: the built library, named `neoc-simd_json.so` (or `.dylib`); its folder goes on LUA_CPATH.
+//! - `SPEC_BENCH_REPORT`: the kit's bench.json; `@kit` scenarios run only when it is given.
+//!
+//! Each scenario is one Luau script requiring the module as a user's script would. JSON is compared here
+//! with serde_json, independently of the module; Luau values are compared in Luau.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -27,45 +31,57 @@ struct Spec {
 
 // ---------------------------------------------------------------- the module in neoc
 
-fn neoc() -> PathBuf {
-    std::env::var_os("NEOC").map(PathBuf::from).unwrap_or_else(|| "neoc".into())
+const KIT: &str = "run the spec through the neoc module kit: docker run --rm -v \"$PWD:/work\" -v neoc-kit-cache:/cache neoc-module-kit spec";
+
+fn env_path(name: &str) -> PathBuf {
+    std::env::var_os(name).map(PathBuf::from).unwrap_or_else(|| panic!("{name} is not set: {KIT}"))
 }
 
-/// A folder holding the built library as neoc-simd_json.<ext>, as an install would.
-fn install() -> &'static Path {
-    static DIR: OnceLock<PathBuf> = OnceLock::new();
-    DIR.get_or_init(|| {
-        let ext = if cfg!(target_os = "macos") { "dylib" } else { "so" };
-        // `cargo test` builds the cdylib beside the test binary, in target/<profile>/deps.
-        let deps = std::env::current_exe().unwrap().parent().unwrap().to_owned();
-        let built = deps.join(format!("lib{MODULE}.{ext}"));
-        assert!(built.is_file(), "{} not built", built.display());
-        let dir = std::env::temp_dir().join(format!("{MODULE}-spec-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::copy(&built, dir.join(format!("neoc-{MODULE}.{ext}"))).unwrap();
-        dir
+fn neoc() -> PathBuf {
+    env_path("NEOC")
+}
+
+/// The built library under test, as the kit hands it over.
+fn library() -> &'static Path {
+    static LIBRARY: OnceLock<PathBuf> = OnceLock::new();
+    LIBRARY.get_or_init(|| {
+        let library = env_path("SPEC_LIBRARY");
+        assert!(library.is_file(), "SPEC_LIBRARY {} does not exist", library.display());
+        let name = library.file_name().unwrap().to_string_lossy();
+        assert!(name.starts_with(&format!("neoc-{MODULE}.")), "SPEC_LIBRARY must be named neoc-{MODULE}.<ext>, not {name}");
+        library
     })
 }
 
-fn cpath(dir: &Path) -> String {
-    let ext = if cfg!(target_os = "macos") { "dylib" } else { "so" };
-    format!("{}/neoc-?.{ext}", dir.display())
+/// The LUA_CPATH that finds the library under test, or (not installed) nothing.
+fn cpath(installed: bool) -> String {
+    if !installed {
+        return format!("{}/neoc-?.so", scratch("empty").display());
+    }
+    let library = library();
+    let ext = library.extension().unwrap().to_string_lossy();
+    format!("{}/neoc-?.{ext}", library.parent().unwrap().display())
+}
+
+/// A folder of this run's own, for scenario scripts: never beside the library under test.
+fn scratch(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("{MODULE}-spec-{}", std::process::id())).join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
 }
 
 /// Runs a Luau script under neoc with the module installed and/or granted.
 fn run(script: &str, installed: bool, allowed: bool) -> Output {
     static COUNT: AtomicUsize = AtomicUsize::new(0);
-    let file = install().join(format!("scenario{}.luau", COUNT.fetch_add(1, Ordering::Relaxed)));
+    let file = scratch("scripts").join(format!("scenario{}.luau", COUNT.fetch_add(1, Ordering::Relaxed)));
     std::fs::write(&file, script).unwrap();
     let mut command = Command::new(neoc());
     command.args(["run", "--no-prompt"]);
     if allowed {
         command.args(["--allow", MODULE]);
     }
-    let empty = std::env::temp_dir().join(format!("{MODULE}-spec-empty"));
-    std::fs::create_dir_all(&empty).unwrap();
-    command.env("LUA_CPATH", cpath(if installed { install() } else { &empty }));
-    command.arg(&file).output().unwrap_or_else(|e| panic!("cannot run {}: {e} (set NEOC)", neoc().display()))
+    command.env("LUA_CPATH", cpath(installed));
+    command.arg(&file).output().unwrap_or_else(|e| panic!("cannot run NEOC {}: {e}", neoc().display()))
 }
 
 const HELPERS: &str = r#"
@@ -248,18 +264,12 @@ fn not_found(world: &mut Spec) {
 
 // ---------------------------------------------------------------- performance (@kit)
 
-/// The kit's bench report, run once for all @kit scenarios.
+/// The bench report the kit wrote before running the spec.
 fn bench() -> &'static serde_json::Value {
     static REPORT: OnceLock<serde_json::Value> = OnceLock::new();
     REPORT.get_or_init(|| {
-        let repo = env!("CARGO_MANIFEST_DIR");
-        let image = std::env::var("KIT_IMAGE").unwrap_or_else(|_| "neoc-module-kit".into());
-        // The bench exits non-zero when a gate fails; the scenarios read the report instead.
-        Command::new("docker")
-            .args(["run", "--rm", "-v", &format!("{repo}:/work"), "-v", "neoc-kit-cache:/cache", &image, "bench"])
-            .status()
-            .expect("docker runs the neoc module kit");
-        let report = std::fs::read_to_string(Path::new(repo).join("bench/out/bench.json")).expect("bench.json");
+        let path = env_path("SPEC_BENCH_REPORT");
+        let report = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         serde_json::from_str(&report).unwrap()
     })
 }
@@ -280,7 +290,10 @@ fn at_most(world: &mut Spec, limit: f64) {
 }
 
 fn main() {
-    let kit = std::env::var("SPEC_KIT").is_ok_and(|v| v == "1");
+    // Fail at once, before any scenario, when not run by the kit.
+    neoc();
+    library();
+    let kit = std::env::var_os("SPEC_BENCH_REPORT").is_some();
     futures::executor::block_on(
         Spec::cucumber()
             .fail_on_skipped()

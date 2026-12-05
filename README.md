@@ -22,12 +22,13 @@ Declarations for luau-lsp: [`types/simd_json.d.luau`](types/simd_json.d.luau).
 ## Build and test
 
 The executable spec is [`features/`](features): user stories in Gherkin, run by cucumber-rs
-([`tests/spec.rs`](tests/spec.rs)) against the real `neoc` binary, which loads the freshly built library from
-an install folder on `LUA_CPATH`:
+([`tests/spec.rs`](tests/spec.rs)) against the built library as a black box. The neoc module kit image builds
+the release library, benches it against OpenResty's cjson, then runs every feature with the image's `neoc`
+loading that library from `LUA_CPATH`; the spec itself never builds or looks for the library:
 
 ```sh
-NEOC=/path/to/neoc cargo test --test spec
-SPEC_KIT=1 NEOC=/path/to/neoc cargo test --test spec   # also performance.feature, through the module kit
+docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit spec              # all features
+docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit spec --no-bench   # skip performance
 ```
 
 To use the module elsewhere:

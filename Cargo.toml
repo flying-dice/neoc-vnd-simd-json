@@ -9,7 +9,7 @@ publish = false
 [lib]
 # The library, its luaopen_simd_json entry and require("simd_json") share this name.
 name = "simd_json"
-crate-type = ["cdylib", "rlib"]   # rlib so `cargo test` builds the library the spec loads
+crate-type = ["cdylib"]
 
 [dependencies]
 mlua = { version = "=0.12.2", features = ["luau", "module", "macros"] }
@@ -24,7 +24,7 @@ cucumber = "0.23"
 futures = "0.3"
 serde_json = "1"
 
-# The executable spec: features/*.feature against the neoc binary (see tests/spec.rs).
+# The executable spec: features/*.feature against the built library, run by the neoc module kit.
 [[test]]
 name = "spec"
 harness = false
