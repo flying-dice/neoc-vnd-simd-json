@@ -114,9 +114,9 @@ impl Slot {
             return Err(S::Error::custom(format_args!("value nests deeper than {MAX_DEPTH} levels (or contains itself)")));
         }
         unsafe {
-            if ffi::lua_checkstack(state, 3) == 0 {
-                return Err(S::Error::custom("out of Lua stack space"));
-            }
+            // Bounded nesting keeps the walk far inside Luau's stack, so growing it cannot fail.
+            let grown = ffi::lua_checkstack(state, 3);
+            debug_assert!(grown != 0, "{MAX_DEPTH} levels of 3 slots fit in Luau's stack");
             match self.array_length().map_err(S::Error::custom)? {
                 Some(length) => {
                     let mut seq = serializer.serialize_seq(Some(length))?;

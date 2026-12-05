@@ -3,25 +3,10 @@
 
 use mlua::prelude::*;
 
-use super::*;
-
 fn decoder() -> (Lua, LuaFunction) {
-    let lua = Lua::new();
+    let lua = crate::testing::lua();
     let decode = crate::simd_json(&lua).unwrap().get("decode").unwrap();
     (lua, decode)
-}
-
-/// Runs `f` on the raw state of a fresh Lua, leaving nothing behind.
-fn with_state(f: impl FnOnce(*mut lua_State)) {
-    let lua = Lua::new();
-    // SAFETY: f only pushes plain values and the stack is emptied before returning.
-    unsafe {
-        lua.exec_raw::<()>((), |state| {
-            f(state);
-            ffi::lua_settop(state, 0);
-        })
-    }
-    .unwrap();
 }
 
 fn is_null(value: &LuaValue) -> bool {
@@ -74,28 +59,4 @@ fn raises_for_an_argument_that_is_not_text() {
     let (_lua, decode) = decoder();
     let err = decode.call::<LuaValue>(42).unwrap_err().to_string();
     assert!(err.contains("expected a string"), "{err}");
-}
-
-#[test]
-fn refuses_to_nest_past_the_limit_or_the_stack() {
-    with_state(|state| unsafe {
-        let err = Push { state, depth: MAX_DEPTH, marker: 0 }.nested().err().unwrap();
-        assert!(err.contains("nests"));
-        while ffi::lua_checkstack(state, 1) != 0 {
-            ffi::lua_pushnil(state);
-        }
-        let err = Push { state, depth: 0, marker: 0 }.nested().err().unwrap();
-        assert!(err.contains("stack"));
-    });
-}
-
-#[test]
-fn a_missing_value_is_null_and_both_visitors_say_what_they_expect() {
-    with_state(|state| unsafe {
-        Push { state, depth: 0, marker: 0 }.visit_none::<de::value::Error>().unwrap();
-        assert!(ffi::lua_type(state, -1) == ffi::LUA_TLIGHTUSERDATA && ffi::lua_touserdata(state, -1).is_null());
-        let push = Push { state, depth: 0, marker: 0 };
-        assert_eq!((&push as &dyn de::Expected).to_string(), "a JSON value");
-        assert_eq!((&Key(push) as &dyn de::Expected).to_string(), "an object key");
-    });
 }

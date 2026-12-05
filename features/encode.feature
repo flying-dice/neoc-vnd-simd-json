@@ -23,6 +23,10 @@ Feature: Encode my data as JSON
     When I encode { [1] = "a", [2] = "b", note = "c" }
     Then I get JSON equivalent to {"1":"a","2":"b","note":"c"}
 
+  Scenario: A fractional number key is written as text too
+    When I encode { [1.5] = "x" }
+    Then I get JSON equivalent to {"1.5":"x"}
+
   Scenario: simd_json.null writes null
     When I encode { port = simd_json.null }
     Then I get the JSON {"port":null}

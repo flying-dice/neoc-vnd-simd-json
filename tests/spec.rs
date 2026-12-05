@@ -31,6 +31,8 @@ struct Spec {
     declared: Vec<(String, bool)>,
     /// Exported members: name to its Luau type.
     exported: Vec<(String, String)>,
+    /// A sized document: the bytes asked for, the text, and the text after decoding and encoding it again.
+    sized: Option<(usize, String, String)>,
 }
 
 // ---------------------------------------------------------------- the module in neoc
@@ -226,6 +228,59 @@ fn raises(world: &mut Spec, words: String) {
     let (kind, detail) = outcome(world, r#"print("value\t" .. show(value))"#);
     assert_eq!(kind, "raised", "expected an error, got {kind}: {detail}");
     assert!(detail.contains(&words), "{detail:?} does not mention {words:?}");
+}
+
+// ---------------------------------------------------------------- documents of every size
+
+/// A record holding every kind of JSON value; the document repeats it until it is big enough.
+const RECORD: &str = r#"'{"id":%d,"name":"item-%d","text":"Zo\\u00eb \\"quoted\\" \\\\ \u{2713}\\nline two","negative":-%d,"fraction":%d.25,"exponent":1.5e3,"yes":true,"no":false,"none":null,"list":[1,"two",3.5,false,null],"empty_list":[],"empty_object":{},"nested":{"deep":{"deeper":[{"key":"value"}]}}}'"#;
+
+#[when(regex = r"^a document of at least (\d+) (KB|MB) holding every kind of JSON value is decoded and encoded again$")]
+fn sized_document(world: &mut Spec, amount: usize, unit: String) {
+    let bytes = amount * if unit == "MB" { 1 << 20 } else { 1 << 10 };
+    let script = format!(
+        "local simd_json = require(\"{MODULE}\")\n\
+         local parts, size, i = {{}}, 0, 0\n\
+         while size < {bytes} do\n\
+             i += 1\n\
+             parts[i] = string.format({RECORD}, i, i, i, i)\n\
+             size += #parts[i] + 1\n\
+         end\n\
+         local document = '{{\"records\":[' .. table.concat(parts, \",\") .. ']}}'\n\
+         local value, decode_err = simd_json.decode(document)\n\
+         assert(value ~= nil, decode_err and decode_err.message)\n\
+         local again, encode_err = simd_json.encode(value)\n\
+         assert(again ~= nil, encode_err and encode_err.message)\n\
+         print(\"original\\t\" .. document)\n\
+         print(\"encoded\\t\" .. again)\n"
+    );
+    let output = run(&script, true, true);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let stdout = String::from_utf8(output.stdout).expect("UTF-8 output");
+    let line = |prefix: &str| {
+        stdout.lines().find_map(|l| l.strip_prefix(prefix)).unwrap_or_else(|| panic!("no {prefix} line")).to_owned()
+    };
+    world.sized = Some((bytes, line("original\t"), line("encoded\t")));
+}
+
+/// JSON equality with numbers compared by value: 1.5e3 written back as 1500 is the same number.
+fn same(a: &serde_json::Value, b: &serde_json::Value) -> bool {
+    use serde_json::Value::{Array, Number, Object};
+    match (a, b) {
+        (Number(x), Number(y)) => x.as_f64() == y.as_f64(),
+        (Array(x), Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y)),
+        (Object(x), Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w))),
+        _ => a == b,
+    }
+}
+
+#[then(regex = r"^the JSON is equivalent to the original$")]
+fn equivalent_to_original(world: &mut Spec) {
+    let (bytes, original, encoded) = world.sized.as_ref().expect("a sized document");
+    assert!(original.len() >= *bytes, "the document is {} bytes, under {bytes}", original.len());
+    let original: serde_json::Value = serde_json::from_str(original).expect("the original is JSON");
+    let encoded: serde_json::Value = serde_json::from_str(encoded).expect("the encoded text is JSON");
+    assert!(same(&original, &encoded), "the document changed on its way through decode and encode");
 }
 
 // ---------------------------------------------------------------- require

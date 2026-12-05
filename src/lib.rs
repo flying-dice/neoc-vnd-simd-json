@@ -19,17 +19,10 @@ const MAX_DEPTH: usize = 128;
 /// The registry key under which neoc publishes the metatable that marks a table as an array.
 const ARRAY_METATABLE: &std::ffi::CStr = c"neoc.array_metatable";
 
-/// Pushes the array marker: the metatable neoc publishes, made and published here if this neoc has none.
-/// Decoded arrays carry it, so an empty one is still written as `[]`.
+/// Pushes the array marker: the metatable neoc publishes in its registry. Decoded arrays carry it, so an empty
+/// one is still written as `[]`. The neoc of the pinned NeoC version always publishes it.
 unsafe fn push_array_metatable(state: *mut lua_State) {
-    unsafe {
-        if ffi::lua_getfield(state, ffi::LUA_REGISTRYINDEX, ARRAY_METATABLE.as_ptr()) != ffi::LUA_TTABLE {
-            ffi::lua_pop(state, 1);
-            ffi::lua_createtable(state, 0, 0);
-            ffi::lua_pushvalue(state, -1);
-            ffi::lua_setfield(state, ffi::LUA_REGISTRYINDEX, ARRAY_METATABLE.as_ptr());
-        }
-    }
+    unsafe { ffi::lua_getfield(state, ffi::LUA_REGISTRYINDEX, ARRAY_METATABLE.as_ptr()) };
 }
 
 /// The module's table, as `require("simd_json")` returns it. Public for the unit benches.
@@ -143,3 +136,13 @@ neoc_module::abi!();
 #[cfg(all(test, not(feature = "module")))]
 #[path = "lib_tests.rs"]
 mod tests;
+
+/// For unit tests: a Lua state with what neoc gives a module, the published array marker.
+#[cfg(all(test, not(feature = "module")))]
+mod testing {
+    pub(crate) fn lua() -> mlua::Lua {
+        let lua = mlua::Lua::new();
+        lua.set_named_registry_value("neoc.array_metatable", lua.create_table().unwrap()).unwrap();
+        lua
+    }
+}

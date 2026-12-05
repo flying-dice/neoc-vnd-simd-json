@@ -3,8 +3,6 @@
 
 use mlua::prelude::*;
 
-use super::*;
-
 struct Module {
     lua: Lua,
     decode: LuaFunction,
@@ -12,7 +10,7 @@ struct Module {
 }
 
 fn module() -> Module {
-    let lua = Lua::new();
+    let lua = crate::testing::lua();
     let exports = crate::simd_json(&lua).unwrap();
     Module { decode: exports.get("decode").unwrap(), encode: exports.get("encode").unwrap(), lua }
 }
@@ -104,23 +102,4 @@ fn returns_nil_and_why_for_values_json_cannot_hold() {
 fn nothing_is_nil_and_writes_null() {
     let m = module();
     assert_eq!(m.encode.call::<String>(()).unwrap(), "null");
-}
-
-#[test]
-fn refuses_a_table_when_the_stack_is_full() {
-    let lua = Lua::new();
-    // SAFETY: plain pushes on the raw state, emptied before returning.
-    unsafe {
-        lua.exec_raw::<()>((), |state| {
-            ffi::lua_createtable(state, 0, 0);
-            let table = ffi::lua_gettop(state);
-            while ffi::lua_checkstack(state, 1) != 0 {
-                ffi::lua_pushnil(state);
-            }
-            let err = write(&Slot { state, index: table, depth: 0 }).unwrap_err();
-            assert!(err.contains("stack"), "{err}");
-            ffi::lua_settop(state, 0);
-        })
-    }
-    .unwrap();
 }

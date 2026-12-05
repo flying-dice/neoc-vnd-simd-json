@@ -20,7 +20,7 @@ fn every_function_has_a_doc_example_and_every_example_runs() {
         assert!(examples.iter().any(|e| e.source == name), "{name} needs a ```luau example in its doc comment");
     }
     for example in &examples {
-        let lua = Lua::new();
+        let lua = crate::testing::lua();
         let module = simd_json(&lua).unwrap();
         let require = lua.create_function(move |_, _: String| Ok(module.clone())).unwrap();
         lua.globals().set("require", require).unwrap();
