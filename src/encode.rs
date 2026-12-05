@@ -40,8 +40,22 @@ impl Slot {
         Slot { state: self.state, index: unsafe { ffi::lua_gettop(self.state) }, depth: self.depth + 1 }
     }
 
-    /// The length of a table whose keys are exactly 1..n; `None` for an empty table (written `{}`) or one with any other key. Stops at the first key that is not a positive integer,
-    /// so an object costs one key, not a walk of all of them.
+    /// Whether the table carries the array marker, as decoded arrays do.
+    unsafe fn marked_array(&self) -> bool {
+        unsafe {
+            if ffi::lua_getmetatable(self.state, self.index) == 0 {
+                return false;
+            }
+            crate::push_array_metatable(self.state);
+            let marked = ffi::lua_rawequal(self.state, -1, -2) != 0;
+            ffi::lua_pop(self.state, 2);
+            marked
+        }
+    }
+
+    /// The length of a table whose keys are exactly 1..n, `Some(0)` for an empty table that carries the array
+    /// marker, and `None` for any other empty table (written `{}`) or a table with any other key. Stops at the
+    /// first key that is not a positive integer, so an object costs one key, not a walk of all of them.
     unsafe fn array_length(&self) -> Result<Option<usize>, String> {
         unsafe {
             let (mut count, mut max) = (0usize, 0f64);
@@ -57,7 +71,7 @@ impl Slot {
                 ffi::lua_pop(self.state, 1);
             }
             match count {
-                0 => Ok(None),
+                0 => Ok(self.marked_array().then_some(0)),
                 n if max as usize == n => Ok(Some(n)),
                 _ => Err("cannot encode a sparse array".into()),
             }
@@ -157,3 +171,7 @@ fn number_key(n: f64) -> String {
         n.to_string()
     }
 }
+
+#[cfg(all(test, not(feature = "module")))]
+#[path = "encode_tests.rs"]
+mod tests;

@@ -134,7 +134,13 @@ fn luau_text(text: &str) -> String {
 fn fixture(name: &str) -> Option<&'static str> {
     match name {
         "a table that contains itself" => Some("(function() local t = {} t.self = t return t end)()"),
-        "[[[[ nested past 128 levels" => Some(r#"string.rep("[", 200) .. string.rep("]", 200)"#),
+        "data nested 200 levels deep" => {
+            Some("(function() local t = {} local c = t for _ = 1, 200 do c.x = {} c = c.x end return t end)()")
+        }
+        "a document nested 200 levels deep" => Some(r#"string.rep("[", 200) .. string.rep("]", 200)"#),
+        "empty text" => Some(r#""""#),
+        "text that is not UTF-8" => Some(r#""[\255]""#),
+        "a string that is not UTF-8" => Some(r#""\255""#),
         _ => None,
     }
 }
@@ -151,6 +157,21 @@ fn encode(world: &mut Spec, value: String) {
 fn decode(world: &mut Spec, text: String) {
     let text = fixture(&text).map(str::to_owned).unwrap_or_else(|| luau_text(&text));
     world.call = Some(format!("simd_json.decode({text})"));
+}
+
+#[when(regex = r"^the JSON (.+) is decoded and encoded again$")]
+fn decode_encode(world: &mut Spec, json: String) {
+    world.call = Some(format!("simd_json.encode((simd_json.decode({})))", luau_text(&json)));
+}
+
+#[when(regex = r"^the value (.+) is encoded and decoded again$")]
+fn encode_decode(world: &mut Spec, value: String) {
+    world.call = Some(format!("simd_json.decode((simd_json.encode({value})))"));
+}
+
+#[when(regex = r"^I call encode with nothing$")]
+fn encode_nothing(world: &mut Spec) {
+    world.call = Some("simd_json.encode()".into());
 }
 
 #[when(regex = r"^I pass the number (\d+) to decode$")]

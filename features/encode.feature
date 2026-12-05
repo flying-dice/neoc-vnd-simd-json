@@ -1,7 +1,7 @@
 Feature: Encode my data as JSON
   As a module developer
-  I want a library I can pass my Luau data to
-  So that I can encode it as JSON for an API, a file or a log
+  I want to pass my Luau data to a library and get JSON back
+  So that I can send it to an API, write it to a file or log it
 
   Scenario: A table with names becomes an object
     When I encode { name = "ada", admin = true }
@@ -34,6 +34,8 @@ Feature: Encode my data as JSON
     Examples:
       | value | json  |
       | 42    | 42    |
+      | -7    | -7    |
+      | 3.0   | 3     |
       | 1.5   | 1.5   |
       | true  | true  |
       | "ada" | "ada" |
@@ -41,14 +43,3 @@ Feature: Encode my data as JSON
   Scenario: Quotes and line breaks in text are escaped
     When I encode 'say "hi"\n'
     Then I get the JSON "say \"hi\"\n"
-
-  Scenario Outline: Data JSON cannot hold is reported, not raised
-    When I encode <value>
-    Then I get nil and a message mentioning "<reason>"
-
-    Examples:
-      | value                        | reason       |
-      | { f = function() end }       | function     |
-      | 0 / 0                        | NaN          |
-      | { [1] = "a", [3] = "c" }     | sparse array |
-      | a table that contains itself | nests        |

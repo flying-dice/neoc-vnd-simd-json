@@ -20,6 +20,22 @@ mod encode;
 /// How deeply a document may nest, in both directions: serde_json's own limit, so every backend agrees.
 const MAX_DEPTH: usize = 128;
 
+/// The registry key under which neoc publishes the metatable that marks a table as an array.
+const ARRAY_METATABLE: &std::ffi::CStr = c"neoc.array_metatable";
+
+/// Pushes the array marker: the metatable neoc publishes, made and published here if this neoc has none.
+/// Decoded arrays carry it, so an empty one is still written as `[]`.
+unsafe fn push_array_metatable(state: *mut lua_State) {
+    unsafe {
+        if ffi::lua_getfield(state, ffi::LUA_REGISTRYINDEX, ARRAY_METATABLE.as_ptr()) != ffi::LUA_TTABLE {
+            ffi::lua_pop(state, 1);
+            ffi::lua_createtable(state, 0, 0);
+            ffi::lua_pushvalue(state, -1);
+            ffi::lua_setfield(state, ffi::LUA_REGISTRYINDEX, ARRAY_METATABLE.as_ptr());
+        }
+    }
+}
+
 /// How a call ends when it does not return values.
 enum Failure {
     /// The caller passed the wrong thing: raise, as for any bad argument.

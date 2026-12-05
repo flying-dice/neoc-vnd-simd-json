@@ -27,7 +27,12 @@ unsafe fn parse(state: *mut lua_State, bytes: &[u8]) -> Result<(), String> {
     // simd-json parses in place, so it needs its own copy.
     let mut owned = bytes.to_vec();
     let mut de = simd::Deserializer::from_slice(&mut owned).map_err(|e| e.to_string())?;
-    Push { state, depth: 0 }.deserialize(&mut de).map_err(|e| e.to_string())
+    // SAFETY: a C function starts with room for the marker; the decoded value goes on top of it.
+    let marker = unsafe {
+        crate::push_array_metatable(state);
+        ffi::lua_gettop(state)
+    };
+    Push { state, depth: 0, marker }.deserialize(&mut de).map_err(|e| e.to_string())
 }
 
 /// Deserializes one JSON value by pushing it onto the Lua stack.
@@ -35,19 +40,22 @@ unsafe fn parse(state: *mut lua_State, bytes: &[u8]) -> Result<(), String> {
 struct Push {
     state: *mut lua_State,
     depth: usize,
+    /// Where the array marker sits on the stack.
+    marker: c_int,
 }
 
 impl Push {
-    /// The seed for a member of this container, with room for it and its key on the stack.
-    fn nested<E: de::Error>(self) -> Result<Push, E> {
+    /// The seed for a member of this container, with room for it and its key on the stack. Not generic over
+    /// the parser's error type, so every caller shares one copy.
+    fn nested(self) -> Result<Push, String> {
         if self.depth >= MAX_DEPTH {
-            return Err(E::custom(format_args!("document nests deeper than {MAX_DEPTH} levels")));
+            return Err(format!("document nests deeper than {MAX_DEPTH} levels"));
         }
         // SAFETY: state is the running Lua state.
         if unsafe { ffi::lua_checkstack(self.state, 3) } == 0 {
-            return Err(E::custom("out of Lua stack space"));
+            return Err("out of Lua stack space".into());
         }
-        Ok(Push { state: self.state, depth: self.depth + 1 })
+        Ok(Push { depth: self.depth + 1, ..self })
     }
 
     fn push_str(self, text: &str) {
@@ -108,9 +116,13 @@ impl<'de> Visitor<'de> for Push {
     }
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
-        let member = self.nested::<A::Error>()?;
+        let member = self.nested().map_err(de::Error::custom)?;
         let hint = seq.size_hint().unwrap_or(0).min(1 << 16) as c_int;
-        unsafe { ffi::lua_createtable(self.state, hint, 0) };
+        unsafe {
+            ffi::lua_createtable(self.state, hint, 0);
+            ffi::lua_pushvalue(self.state, self.marker);
+            ffi::lua_setmetatable(self.state, -2);
+        }
         let mut index: c_int = 0;
         while seq.next_element_seed(member)?.is_some() {
             index += 1;
@@ -120,7 +132,7 @@ impl<'de> Visitor<'de> for Push {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
-        let member = self.nested::<A::Error>()?;
+        let member = self.nested().map_err(de::Error::custom)?;
         let hint = map.size_hint().unwrap_or(0).min(1 << 16) as c_int;
         unsafe { ffi::lua_createtable(self.state, 0, hint) };
         while map.next_key_seed(Key(self))?.is_some() {
@@ -154,3 +166,7 @@ impl<'de> Visitor<'de> for Key {
         Ok(())
     }
 }
+
+#[cfg(all(test, not(feature = "module")))]
+#[path = "decode_tests.rs"]
+mod tests;

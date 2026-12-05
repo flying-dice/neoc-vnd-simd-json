@@ -1,7 +1,7 @@
 Feature: Decode JSON into my data
   As a module developer
-  I want a library I can pass JSON text to
-  So that I get plain Luau values I can work with straight away
+  I want to pass JSON text to a library and get plain Luau values back
+  So that I can use an API response or a config file straight away
 
   Scenario: An object becomes a table keyed by name
     When I decode {"name":"ada","age":36}
@@ -19,16 +19,31 @@ Feature: Decode JSON into my data
     When I decode "Zoë\n✓"
     Then I get the value "Zoë\n✓"
 
-  Scenario Outline: Text that is not JSON is reported, not raised
-    When I decode <text>
-    Then I get nil and a message
+  Scenario Outline: Numbers come back as Luau numbers
+    When I decode <json>
+    Then I get the value <value>
 
     Examples:
-      | text                        |
-      | {bad}                       |
-      | {"a":1} trailing            |
-      | [[[[ nested past 128 levels |
+      | json   | value |
+      | 36     | 36    |
+      | -7     | -7    |
+      | 2.5    | 2.5   |
+      | 1e3    | 1000  |
 
-  Scenario: Passing something other than text is a programming error
-    When I pass the number 42 to decode
-    Then the call raises "string expected"
+  Scenario: A whole number past 2^53 comes back as the nearest Luau number
+    When I decode 9007199254740993
+    Then I get the value 9007199254740992
+
+  Scenario Outline: A document can be a single plain value
+    When I decode <json>
+    Then I get the value <value>
+
+    Examples:
+      | json  | value          |
+      | true  | true           |
+      | "ada" | "ada"          |
+      | null  | simd_json.null |
+
+  Scenario: When a name repeats, the last value wins
+    When I decode {"port":80,"port":8080}
+    Then I get the value { port = 8080 }
