@@ -27,6 +27,10 @@ struct Spec {
     installed: bool,
     allowed: bool,
     output: Option<Output>,
+    /// Declared members: name to whether it is declared as a function.
+    declared: Vec<(String, bool)>,
+    /// Exported members: name to its Luau type.
+    exported: Vec<(String, String)>,
 }
 
 // ---------------------------------------------------------------- the module in neoc
@@ -260,6 +264,69 @@ fn not_found(world: &mut Spec) {
     let (output, stderr) = required(world);
     assert!(!output.status.success());
     assert!(stderr.contains("not found") && stderr.contains(&format!("neoc-{MODULE}")), "{stderr}");
+}
+
+// ---------------------------------------------------------------- declarations
+
+/// The members of `declare <module>: { ... }`, each with whether its type is a function type.
+fn declared_members(text: &str) -> Vec<(String, bool)> {
+    let start = text.find(&format!("declare {MODULE}:")).expect("a `declare` of the module");
+    let body = &text[start..];
+    let body = &body[body.find('{').expect("a table type") + 1..body.rfind('}').expect("its end")];
+    body.lines()
+        .map(|line| line.split("--").next().unwrap().trim())
+        .filter(|line| !line.is_empty())
+        .map(|line| {
+            let (name, kind) = line.split_once(':').unwrap_or_else(|| panic!("not a member: {line}"));
+            (name.trim().to_owned(), kind.trim().starts_with('(') && kind.contains("->"))
+        })
+        .collect()
+}
+
+#[given(regex = r"^the declarations in types/simd_json.d.luau$")]
+fn declarations(world: &mut Spec) {
+    // Shipped as written: the release archive carries this file unchanged.
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("types/{MODULE}.d.luau"));
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    world.declared = declared_members(&text);
+    assert!(!world.declared.is_empty(), "{} declares nothing", path.display());
+}
+
+#[when(regex = r#"^I list what require\("simd_json"\) exports$"#)]
+fn exports(world: &mut Spec) {
+    let script = format!(
+        "local m = require(\"{MODULE}\")\nfor name, value in pairs(m) do print(name .. \"\\t\" .. type(value)) end\n"
+    );
+    let output = run(&script, true, true);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    world.exported = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| line.split_once('\t'))
+        .map(|(name, kind)| (name.to_owned(), kind.to_owned()))
+        .collect();
+}
+
+#[then(regex = r"^every export is declared, a function as a function$")]
+fn exports_declared(world: &mut Spec) {
+    let missing: Vec<String> = world
+        .exported
+        .iter()
+        .filter_map(|(name, kind)| match world.declared.iter().find(|(d, _)| d == name) {
+            None => Some(format!("{name} ({kind}) is not declared")),
+            Some((_, is_fn)) if *is_fn != (kind == "function") => {
+                Some(format!("{name} is a {kind} but declared as {}", if *is_fn { "a function" } else { "a value" }))
+            }
+            Some(_) => None,
+        })
+        .collect();
+    assert!(missing.is_empty(), "{}", missing.join("\n"));
+}
+
+#[then(regex = r"^every declaration is exported$")]
+fn declarations_exported(world: &mut Spec) {
+    let stale: Vec<&String> =
+        world.declared.iter().map(|(name, _)| name).filter(|name| !world.exported.iter().any(|(e, _)| e == *name)).collect();
+    assert!(stale.is_empty(), "declared but not exported: {stale:?}");
 }
 
 // ---------------------------------------------------------------- performance (@kit)
