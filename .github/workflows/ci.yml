@@ -1,0 +1,19 @@
+# The module's CI, all in NeoC's reusable workflow at one NeoC version: on Linux amd64 and arm64 the neoc module kit
+# runs the spec with the bench against OpenResty's cjson, the feature and unit coverage gates (100% of lines) and the
+# unit benches; on macOS it runs the spec against a released neoc (skipped for edge, which has no macOS binaries).
+# Until NeoC v0.2.0 is released this follows edge: the kit and workflows of NeoC develop, and neoc-module at a develop
+# commit. At a release, change the ref, `neoc` and the neoc-module pin together (the kit refuses a mix).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read          # lets the workflow check its own ref against `neoc`
+jobs:
+  ci:
+    uses: flying-dice/neoc/.github/workflows/native-module-ci.yml@develop
+    with:
+      neoc: edge
