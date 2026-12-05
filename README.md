@@ -21,10 +21,21 @@ Declarations for luau-lsp: [`types/simd_json.d.luau`](types/simd_json.d.luau).
 
 ## Build and test
 
+The executable spec is [`features/`](features): user stories in Gherkin, run by cucumber-rs
+([`tests/spec.rs`](tests/spec.rs)) against the real `neoc` binary, which loads the freshly built library from
+an install folder on `LUA_CPATH`:
+
+```sh
+NEOC=/path/to/neoc cargo test --test spec
+SPEC_KIT=1 NEOC=/path/to/neoc cargo test --test spec   # also performance.feature, through the module kit
+```
+
+To use the module elsewhere:
+
 ```sh
 cargo build --release
 cp target/release/libsimd_json.so /install/neoc-simd_json.so    # .dylib on macOS
-LUA_CPATH='/install/neoc-?.so' neoc run --no-prompt --allow simd_json tests/simd_json.luau
+LUA_CPATH='/install/neoc-?.so' neoc run --allow simd_json script.luau
 ```
 
 ## Why simd-json, and how fast
@@ -38,5 +49,5 @@ docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit bench
 ```
 
 On an Apple-silicon Docker host, pinned to one CPU, simd-json was the fastest of sonic-rs, simd-json and
-serde_json behind the same code, and this module ran at 0.85–0.99× cjson's time on a 96-job queue and a
-500-record page, decoding and encoding.
+serde_json behind the same code. This module runs level with cjson on a small 96-job queue (0.93–1.02× its time
+across runs, within run-to-run noise) and faster on a 500-record page (0.83–0.92×), decoding and encoding.
