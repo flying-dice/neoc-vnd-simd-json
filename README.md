@@ -60,3 +60,7 @@ docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit bench
 On an Apple-silicon Docker host, pinned to one CPU, simd-json was the fastest of sonic-rs, simd-json and
 serde_json behind the same code. This module runs level with cjson on a small 96-job queue (0.93–1.02× its time
 across runs, within run-to-run noise) and faster on a 500-record page (0.83–0.92×), decoding and encoding.
+
+## Licence
+
+MIT or Apache-2.0, at your option, as NeoC: [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE).
