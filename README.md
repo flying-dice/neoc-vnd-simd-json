@@ -31,6 +31,14 @@ docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit spec   
 docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit spec --no-bench   # skip performance
 ```
 
+Unit benches ([`benches/units.rs`](benches/units.rs), gungraun) count the instructions of the module's own
+functions, with Luau embedded, and compare with a saved baseline:
+
+```sh
+docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit units -- --save-baseline=before
+docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache neoc-module-kit units -- --baseline=before
+```
+
 To use the module elsewhere:
 
 ```sh

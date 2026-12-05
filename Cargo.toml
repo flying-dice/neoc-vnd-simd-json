@@ -9,10 +9,16 @@ publish = false
 [lib]
 # The library, its luaopen_simd_json entry and require("simd_json") share this name.
 name = "simd_json"
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]   # rlib: the unit benches link it
+
+[features]
+# On for the shipped library, which takes Luau from the neoc that loads it. Off for the unit benches,
+# which embed Luau: cargo bench --no-default-features --bench units (the module kit runs it).
+default = ["module"]
+module = ["mlua/module"]
 
 [dependencies]
-mlua = { version = "=0.12.2", features = ["luau", "module", "macros"] }
+mlua = { version = "=0.12.2", features = ["luau", "macros"] }
 neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "a12799833b89b314e6ff3c922bdca43b3517b0a6" }
 serde = "1"
 itoa = "1"
@@ -22,11 +28,17 @@ simd = { package = "simd-json", version = "0.19" }
 [dev-dependencies]
 cucumber = "0.23"
 futures = "0.3"
+gungraun = "0.20.1"
 serde_json = "1"
 
 # The executable spec: features/*.feature against the built library, run by the neoc module kit.
 [[test]]
 name = "spec"
+harness = false
+
+# Unit benches: instruction counts of the module's functions, run by the neoc module kit (gungraun).
+[[bench]]
+name = "units"
 harness = false
 
 [profile.release]

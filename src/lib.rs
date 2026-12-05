@@ -66,8 +66,9 @@ unsafe extern "C-unwind" fn encode(state: *mut lua_State) -> c_int {
     }
 }
 
-#[mlua::lua_module]
-fn simd_json(lua: &Lua) -> LuaResult<LuaTable> {
+/// The module's table, as `require("simd_json")` returns it. Public for the unit benches.
+#[cfg_attr(feature = "module", mlua::lua_module)]
+pub fn simd_json(lua: &Lua) -> LuaResult<LuaTable> {
     let exports = lua.create_table()?;
     // SAFETY: both functions follow the Lua C function contract and raise only through lua_error.
     unsafe {
@@ -78,4 +79,5 @@ fn simd_json(lua: &Lua) -> LuaResult<LuaTable> {
     Ok(exports)
 }
 
+#[cfg(feature = "module")]
 neoc_module::abi!();
