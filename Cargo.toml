@@ -1,0 +1,26 @@
+[package]
+name = "neoc-simd-json"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "simd_json: the simd-json crate as a native neoc module"
+publish = false
+
+[lib]
+# The library, its luaopen_simd_json entry and require("simd_json") share this name.
+name = "simd_json"
+crate-type = ["cdylib"]
+
+[dependencies]
+mlua = { version = "=0.12.2", features = ["luau", "module", "macros"] }
+neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "a12799833b89b314e6ff3c922bdca43b3517b0a6" }
+serde = "1"
+itoa = "1"
+# Imported as `simd`, so it does not clash with this library's own name.
+simd = { package = "simd-json", version = "0.19" }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+[workspace]

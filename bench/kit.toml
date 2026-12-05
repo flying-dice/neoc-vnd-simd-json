@@ -1,0 +1,14 @@
+# simd_json under neoc against cjson as OpenResty ships it. Paths are relative to this file.
+
+[module]
+name = "simd_json"     # the require and grant name
+path = ".."            # its cargo project
+
+[bench]
+script = "bench.lua"
+trials = 8
+max_ratio = 1.0
+
+[[reference]]
+name = "openresty-cjson"
+kind = "openresty"     # /usr/local/openresty/lualib/cjson.so: nothing to fetch or build
