@@ -813,13 +813,13 @@ dependencies = [
 
 [[package]]
 name = "neoc-abi"
-version = "0.1.0"
-source = "git+https://github.com/flying-dice/neoc?rev=e5dfe7f4aca41256cf940eb4b3b0cd84ac274656#e5dfe7f4aca41256cf940eb4b3b0cd84ac274656"
+version = "0.2.0"
+source = "git+https://github.com/flying-dice/neoc?rev=633af3e5e8d3bd52b053714d1cf7a4985a2b9b7e#633af3e5e8d3bd52b053714d1cf7a4985a2b9b7e"
 
 [[package]]
 name = "neoc-module"
-version = "0.1.0"
-source = "git+https://github.com/flying-dice/neoc?rev=e5dfe7f4aca41256cf940eb4b3b0cd84ac274656#e5dfe7f4aca41256cf940eb4b3b0cd84ac274656"
+version = "0.2.0"
+source = "git+https://github.com/flying-dice/neoc?rev=633af3e5e8d3bd52b053714d1cf7a4985a2b9b7e#633af3e5e8d3bd52b053714d1cf7a4985a2b9b7e"
 dependencies = [
  "itoa",
  "mlua",
@@ -831,8 +831,8 @@ dependencies = [
 
 [[package]]
 name = "neoc-module-spec"
-version = "0.1.0"
-source = "git+https://github.com/flying-dice/neoc?rev=e5dfe7f4aca41256cf940eb4b3b0cd84ac274656#e5dfe7f4aca41256cf940eb4b3b0cd84ac274656"
+version = "0.2.0"
+source = "git+https://github.com/flying-dice/neoc?rev=633af3e5e8d3bd52b053714d1cf7a4985a2b9b7e#633af3e5e8d3bd52b053714d1cf7a4985a2b9b7e"
 dependencies = [
  "cucumber",
  "futures",
