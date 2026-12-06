@@ -60,10 +60,13 @@ kit profile decode_large --side neoc --save-baseline before   # per-function cos
 ```
 
 `NEOC_REGENERATE=1 cargo test --no-default-features --lib` rewrites the declarations after an API change, and
-`cargo fmt` formats in the style `lint` checks. CI runs the
-same checks on Linux amd64 and arm64, and the spec on macOS for a NeoC release. The
-[neoc-module-dev skill](.agents/skills/neoc-module-dev/SKILL.md) (`git submodule update --init`) is how to change a
-module: the story first, baselines before, numbers after.
+`cargo fmt` formats in the style `lint` checks. CI runs the same checks on Linux amd64 and arm64, and the spec on macOS
+for a NeoC release.
+
+Two agent skills come with the repository (`git clone --recurse-submodules`, or `git submodule update --init` in a
+clone), linked for Claude Code from `.claude/skills/`: [neoc-module-dev](.agents/skills/neoc-module-dev/SKILL.md), how to
+change a module (the story first, baselines before, numbers after), and
+[executable-specs](.agents/skills/executable-specs/SKILL.md), how to write and keep the Gherkin in `features/`.
 
 ## Make a new module from this repository
 
@@ -84,8 +87,8 @@ A module puts a Luau API on a Rust crate. Create `flying-dice/neoc-vnd-<name>` f
 | `bench/bench.lua`, `benches/units.rs` | your operations, the same calls on both sides; your units, plus a floor that isolates the wrapped crate |
 | `README.md` | what the module is for, its API and its numbers |
 
-Keep everything else as it is: `.cargo/config.toml`, `.github/workflows/`, `.gitignore`, the skill submodule and its
-`.claude` link, the licences, the gates in `bench/kit.toml`, the NeoC pins, and rustfmt's and clippy's default style. They are the same in every module, and
+Keep everything else as it is: `.cargo/config.toml`, `.github/workflows/`, `.gitignore`, the two skill submodules and
+their `.claude` links, the licences, the gates in `bench/kit.toml`, the NeoC pins, and rustfmt's and clippy's default style. They are the same in every module, and
 what modules share comes from NeoC at one version: `neoc-module` (mlua, mlua-ir, `module!`, the serde bridge, the test
 helpers), `neoc-module-spec` (the spec), the kit image and the reusable workflows. `kit doctor --strict`, the first job
 of CI, refuses a repository that copies any of it or leaves out a template file, naming the rule and the fix (the
