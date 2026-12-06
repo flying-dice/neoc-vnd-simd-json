@@ -1,7 +1,7 @@
-//! Unit tests of encode.rs, run with Luau embedded (`cargo test --lib --no-default-features`). Kept
-//! out of encode.rs so that coverage measures the module, not its tests.
+//! Unit tests of encode, run with Luau embedded (`cargo test --lib --no-default-features`). Kept
+//! out of lib.rs so that coverage measures the module, not its tests.
 
-use mlua::prelude::*;
+use neoc_module::mlua::prelude::*;
 
 struct Module {
     lua: Lua,
@@ -10,7 +10,7 @@ struct Module {
 }
 
 fn module() -> Module {
-    let lua = crate::testing::lua();
+    let lua = neoc_module::testing::lua();
     let exports = crate::simd_json(&lua).unwrap();
     Module { decode: exports.get("decode").unwrap(), encode: exports.get("encode").unwrap(), lua }
 }

@@ -18,7 +18,7 @@ export type simd_json_DecodeErrorKind = "syntax"
 --- Why text is not JSON.
 export type simd_json_DecodeError =
 	--- The text breaks JSON's grammar, has text after the document, is not UTF-8, or nests deeper
-	--- than 128 levels.
+	--- than 127 levels.
 	{ kind: "syntax", reason: string, message: string, op: string }
 
 --- The kinds of `simd_json_EncodeError`.
@@ -28,7 +28,7 @@ export type simd_json_EncodeErrorKind = "unsupported"
 export type simd_json_EncodeError =
 	--- The value holds something JSON has no form for: a function, thread, buffer, vector or
 	--- userdata, NaN or infinity, a sparse array, a key that is not a string or number, text that
-	--- is not UTF-8, or nesting past 128 levels (which includes a table that contains itself).
+	--- is not UTF-8, or nesting past 127 levels (which includes a table that contains itself).
 	{ kind: "unsupported", reason: string, message: string, op: string }
 
 --- JSON for neoc, over the simd-json crate.

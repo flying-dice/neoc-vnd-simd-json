@@ -13,26 +13,24 @@ name = "simd_json"
 crate-type = ["cdylib", "rlib"]   # rlib: the unit benches link it
 
 [features]
-# On for the shipped library, which takes Luau from the neoc that loads it. Off for the unit benches,
-# which embed Luau: cargo bench --no-default-features --bench units (the module kit runs it).
+# On for the shipped library, which takes Luau from the neoc that loads it. Off for the unit tests and benches,
+# which embed Luau (the module kit runs them with --no-default-features).
 default = ["module"]
-module = ["mlua/module"]
+module = ["neoc-module/module"]
 
 [dependencies]
-mlua = { version = "=0.12.2", features = ["luau", "macros", "serde"] }
-mlua-ir = { git = "https://github.com/flying-dice/mlua-ir.git", rev = "66fbbb7cdc23fe94a41dacf755ec4e53dca270c5" }
+# One pin for NeoC: neoc-module brings mlua and mlua-ir at NeoC's versions, and the Lua-serde bridge.
+neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "28f17c729365e783177d0db3bc3a7f14bc70b4db", features = ["serde"] }
 thiserror = "2"
-neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "a12799833b89b314e6ff3c922bdca43b3517b0a6" }
 serde = { version = "1", features = ["derive"] }
-itoa = "1"
 # Imported as `simd`, so it does not clash with this library's own name.
 simd = { package = "simd-json", version = "0.19" }
 
 [dev-dependencies]
-mlua-ir-gen = { git = "https://github.com/flying-dice/mlua-ir.git", rev = "66fbbb7cdc23fe94a41dacf755ec4e53dca270c5" }
+# The shared spec (World, steps, standard features) at the same NeoC version; it also turns on neoc_module::testing.
+neoc-module-spec = { git = "https://github.com/flying-dice/neoc", rev = "28f17c729365e783177d0db3bc3a7f14bc70b4db" }
 cucumber = "0.23"
-futures = "0.3"
-gungraun = "0.20.1"
+gungraun = "=0.20.1"
 serde_json = "1"
 
 # The executable spec: features/*.feature against the built library, run by the neoc module kit.

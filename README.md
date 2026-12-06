@@ -18,14 +18,14 @@ print(json.encode({ name = "ada", tags = { "a", "b" } }))
   `nil` is written as `null`.
 - A wrong argument raises. Text that is not JSON returns `nil, err` with `err.kind == "syntax"`; a value JSON
   cannot hold returns `nil, err` with `err.kind == "unsupported"`. Every error has a `message`.
-- Nesting is limited to 128 levels in both directions.
+- Nesting is limited to 127 levels (`neoc_module::MAX_DEPTH`, neoc's own limit) in both directions.
 
 The API is an [mlua-ir](https://github.com/flying-dice/mlua-ir) module, so the luau-lsp declarations,
 [`types/simd_json.d.luau`](types/simd_json.d.luau), are generated from the Rust signatures and doc comments. A
 unit test fails when they are out of date, and runs every doc example. Regenerate them with
 
 ```sh
-cargo run --no-default-features --example declarations > types/simd_json.d.luau
+NEOC_REGENERATE=1 cargo test --no-default-features --lib
 ```
 
 ## Build and test

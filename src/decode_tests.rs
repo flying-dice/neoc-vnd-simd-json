@@ -1,10 +1,10 @@
 //! Unit tests of decode.rs, run with Luau embedded (`cargo test --lib --no-default-features`). Kept
 //! out of decode.rs so that coverage measures the module, not its tests.
 
-use mlua::prelude::*;
+use neoc_module::mlua::prelude::*;
 
 fn decoder() -> (Lua, LuaFunction) {
-    let lua = crate::testing::lua();
+    let lua = neoc_module::testing::lua();
     let decode = crate::simd_json(&lua).unwrap().get("decode").unwrap();
     (lua, decode)
 }
@@ -36,7 +36,7 @@ fn every_array_shares_one_marker_published_in_the_registry() {
     let (lua, decode) = decoder();
     let first: LuaTable = decode.call("[]").unwrap();
     let second: LuaTable = decode.call("[1]").unwrap();
-    let published: LuaTable = lua.named_registry_value("neoc.array_metatable").unwrap();
+    let published: LuaTable = lua.named_registry_value(neoc_module::ARRAY_METATABLE).unwrap();
     assert_eq!(first.metatable().unwrap(), published);
     assert_eq!(second.metatable().unwrap(), published);
 }

@@ -9,7 +9,7 @@
 use std::hint::black_box;
 
 use gungraun::prelude::*;
-use mlua::prelude::*;
+use neoc_module::mlua::prelude::*;
 
 /// The 96-job build queue.
 fn queue() -> String {

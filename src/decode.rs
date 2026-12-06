@@ -3,10 +3,9 @@
 
 use std::ffi::c_int;
 
-use mlua::ffi::{self, lua_State};
+use neoc_module::MAX_DEPTH;
+use neoc_module::mlua::{self, ffi::{self, lua_State}};
 use simd::{Node, StaticNode};
-
-use crate::MAX_DEPTH;
 
 /// `decode(text)`: the document built on the Lua stack, or why the text is not JSON. `bytes` is the
 /// call's own copy of the text, which simd-json parses in place. A failure of Lua itself (out of memory)
@@ -34,7 +33,7 @@ unsafe fn parse(state: *mut lua_State, bytes: &mut [u8]) -> Result<(), String> {
     let tape = simd::to_tape(bytes).map_err(|e| e.to_string())?;
     // SAFETY: the closure's frame has room for the marker; the document goes on top of it.
     unsafe {
-        crate::push_array_metatable(state);
+        neoc_module::push_array_metatable(state);
         let mut walk = Walk { state, nodes: tape.0.iter(), marker: ffi::lua_gettop(state) };
         walk.push(0)
     }
