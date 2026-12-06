@@ -67,7 +67,9 @@ mod api {
     /// assert(bad == nil and err ~= nil and err.kind == "syntax")
     /// ```
     pub fn decode(lua: &Lua, text: Bytes) -> mlua::Result<Result<Live<Json>, DecodeError>> {
-        Ok(crate::decode::decode(lua, text.0)?.map(Live::new).map_err(|reason| DecodeError::Syntax { reason }))
+        Ok(crate::decode::decode(lua, text.0)?
+            .map(Live::new)
+            .map_err(|reason| DecodeError::Syntax { reason }))
     }
 
     /// Write a value as compact JSON. A table whose keys are exactly 1 to n is an array, an empty table
@@ -81,8 +83,12 @@ mod api {
     /// assert(bad == nil and err ~= nil and err.kind == "unsupported")
     /// ```
     pub fn encode(lua: &Lua, value: Live<Data>) -> mlua::Result<Result<Bytes, EncodeError>> {
-        let json = neoc_module::serde::encode(lua, value.value, &Options::JSON, |v| simd::to_vec(v).map_err(|e| e.to_string()));
-        Ok(json?.map(Bytes).map_err(|reason| EncodeError::Unsupported { reason }))
+        let json = neoc_module::serde::encode(lua, value.value, &Options::JSON, |v| {
+            simd::to_vec(v).map_err(|e| e.to_string())
+        });
+        Ok(json?
+            .map(Bytes)
+            .map_err(|reason| EncodeError::Unsupported { reason }))
     }
 }
 

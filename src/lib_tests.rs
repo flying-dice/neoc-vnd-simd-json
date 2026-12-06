@@ -13,7 +13,11 @@ struct Module {
 fn module() -> Module {
     let lua = neoc_module::testing::lua();
     let exports = crate::simd_json(&lua).unwrap();
-    Module { decode: exports.get("decode").unwrap(), encode: exports.get("encode").unwrap(), lua }
+    Module {
+        decode: exports.get("decode").unwrap(),
+        encode: exports.get("encode").unwrap(),
+        lua,
+    }
 }
 
 impl Module {
@@ -63,7 +67,10 @@ fn encodes_every_kind_of_value() {
         assert_eq!(m.json(luau), json, "{luau}");
     }
     let mixed = m.json("{ [1] = 'a', note = 'b' }");
-    assert!(mixed.contains(r#""1":"a""#) && mixed.contains(r#""note":"b""#), "{mixed}");
+    assert!(
+        mixed.contains(r#""1":"a""#) && mixed.contains(r#""note":"b""#),
+        "{mixed}"
+    );
     assert_eq!(m.encode.call::<String>(LuaValue::NULL).unwrap(), "null");
 }
 
@@ -88,14 +95,26 @@ fn returns_nil_and_why_for_values_json_cannot_hold() {
         ("coroutine.create(function() end)", "thread"),
         ("buffer.create(1)", "buffer"),
         ("vector.create(1, 2, 3)", "vector"),
-        ("(function() local t = {} t.self = t return t end)()", "nests"),
+        (
+            "(function() local t = {} t.self = t return t end)()",
+            "nests",
+        ),
     ] {
         let (json, err) = m.encode(luau);
         assert!(json.is_none(), "{luau}: {json:?}");
-        assert!(err.as_deref().unwrap_or_default().contains(reason), "{luau}: {err:?}");
+        assert!(
+            err.as_deref().unwrap_or_default().contains(reason),
+            "{luau}: {err:?}"
+        );
     }
-    assert!(m.refusal(LuaLightUserData(1 as *mut _)).contains("userdata"));
-    assert!(m.refusal(m.lua.create_any_userdata(0u8).unwrap()).contains("userdata"));
+    assert!(
+        m.refusal(LuaLightUserData(std::ptr::dangling_mut()))
+            .contains("userdata")
+    );
+    assert!(
+        m.refusal(m.lua.create_any_userdata(0u8).unwrap())
+            .contains("userdata")
+    );
 }
 
 #[test]

@@ -33,13 +33,15 @@ the cjson OpenResty ships, on a 4 KB and a 512 KB document holding every kind of
 
 | operation | GitHub Linux x86-64 | GitHub Linux arm64 | Apple silicon, Docker |
 |---|--:|--:|--:|
-| decode 4 KB | RESULT | RESULT | 0.92 |
-| encode 4 KB | RESULT | RESULT | 0.75 |
-| decode 512 KB | RESULT | RESULT | 0.85 |
-| encode 512 KB | RESULT | RESULT | 0.67 |
+| decode 4 KB | 0.76 | 0.98 | 0.92 |
+| encode 4 KB | 0.75 | 0.79 | 0.75 |
+| decode 512 KB | 0.72 | 0.91 | 0.85 |
+| encode 512 KB | 0.72 | 0.76 | 0.67 |
 
-CI fails an operation over 1.5x cjson's time and warns over 1.1x. Of sonic-rs, simd-json and serde_json behind the same
-code, simd-json was the fastest.
+Medians of 8 rotated trials pinned to one CPU, from CI run
+[47588800859](https://github.com/flying-dice/neoc-vnd-simd-json/actions/runs/47588800859) and a local run; simd-json
+uses AVX2 on x86-64. CI fails an operation over 1.5x cjson's time and warns over 1.1x. Of sonic-rs, simd-json and
+serde_json behind the same code, simd-json was the fastest.
 
 ## Develop
 
@@ -52,11 +54,13 @@ kit doctor --strict             # the pins and the DRY rules, as CI checks them;
 kit spec                        # bench against cjson, then every feature against the built library
 kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
 kit coverage-units              # unit coverage: 100% of src/ lines, through the unit tests alone
+kit lint                        # rustfmt's default style and clippy -D warnings
 kit units -- --save-baseline=before                      # instructions per call; then -- --baseline=before
 kit profile decode_large --side neoc --save-baseline before   # per-function cost in neoc; then --baseline before
 ```
 
-`NEOC_REGENERATE=1 cargo test --no-default-features --lib` rewrites the declarations after an API change. CI runs the
+`NEOC_REGENERATE=1 cargo test --no-default-features --lib` rewrites the declarations after an API change, and
+`cargo fmt` formats in the style `lint` checks. CI runs the
 same checks on Linux amd64 and arm64, and the spec on macOS for a NeoC release. The
 [neoc-module-dev skill](.agents/skills/neoc-module-dev/SKILL.md) (`git submodule update --init`) is how to change a
 module: the story first, baselines before, numbers after.
@@ -81,7 +85,7 @@ A module puts a Luau API on a Rust crate. Create `flying-dice/neoc-vnd-<name>` f
 | `README.md` | what the module is for, its API and its numbers |
 
 Keep everything else as it is: `.cargo/config.toml`, `.github/workflows/`, `.gitignore`, the skill submodule and its
-`.claude` link, the licences, the gates in `bench/kit.toml` and the NeoC pins. They are the same in every module, and
+`.claude` link, the licences, the gates in `bench/kit.toml`, the NeoC pins, and rustfmt's and clippy's default style. They are the same in every module, and
 what modules share comes from NeoC at one version: `neoc-module` (mlua, mlua-ir, `module!`, the serde bridge, the test
 helpers), `neoc-module-spec` (the spec), the kit image and the reusable workflows. `kit doctor --strict`, the first job
 of CI, refuses a repository that copies any of it or leaves out a template file, naming the rule and the fix (the

@@ -28,7 +28,10 @@ fn decodes_every_kind_of_value() {
     let array: LuaTable = doc.get("a").unwrap();
     assert_eq!(array.raw_len(), 2);
     assert!(array.metatable().is_some(), "arrays carry the array marker");
-    assert!(doc.get::<LuaTable>("o").unwrap().metatable().is_none(), "objects do not");
+    assert!(
+        doc.get::<LuaTable>("o").unwrap().metatable().is_none(),
+        "objects do not"
+    );
 }
 
 #[test]
@@ -36,7 +39,9 @@ fn every_array_shares_one_marker_published_in_the_registry() {
     let (lua, decode) = decoder();
     let first: LuaTable = decode.call("[]").unwrap();
     let second: LuaTable = decode.call("[1]").unwrap();
-    let published: LuaTable = lua.named_registry_value(neoc_module::ARRAY_METATABLE).unwrap();
+    let published: LuaTable = lua
+        .named_registry_value(neoc_module::ARRAY_METATABLE)
+        .unwrap();
     assert_eq!(first.metatable().unwrap(), published);
     assert_eq!(second.metatable().unwrap(), published);
 }
@@ -47,11 +52,22 @@ fn returns_nil_and_why_for_text_that_is_not_json() {
     for text in ["{bad}", "{\"a\":1} trailing", "", "[\u{ff}]"] {
         let (value, err): (LuaValue, Option<LuaTable>) = decode.call(text).unwrap();
         assert!(value.is_nil(), "{text:?}");
-        assert_eq!(err.unwrap().get::<String>("kind").unwrap(), "syntax", "{text:?}");
+        assert_eq!(
+            err.unwrap().get::<String>("kind").unwrap(),
+            "syntax",
+            "{text:?}"
+        );
     }
     let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
     let (value, err): (LuaValue, Option<LuaTable>) = decode.call(deep).unwrap();
-    assert!(value.is_nil() && err.unwrap().get::<String>("message").unwrap().contains("nests"));
+    assert!(
+        value.is_nil()
+            && err
+                .unwrap()
+                .get::<String>("message")
+                .unwrap()
+                .contains("nests")
+    );
 }
 
 #[test]

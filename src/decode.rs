@@ -4,13 +4,19 @@
 use std::ffi::c_int;
 
 use neoc_module::MAX_DEPTH;
-use neoc_module::mlua::{self, ffi::{self, lua_State}};
+use neoc_module::mlua::{
+    self,
+    ffi::{self, lua_State},
+};
 use simd::{Node, StaticNode};
 
 /// `decode(text)`: the document built on the Lua stack, or why the text is not JSON. `bytes` is the
 /// call's own copy of the text, which simd-json parses in place. A failure of Lua itself (out of memory)
 /// is the outer error, and raises.
-pub(crate) fn decode(lua: &mlua::Lua, mut bytes: Vec<u8>) -> mlua::Result<Result<mlua::Value, String>> {
+pub(crate) fn decode(
+    lua: &mlua::Lua,
+    mut bytes: Vec<u8>,
+) -> mlua::Result<Result<mlua::Value, String>> {
     let mut failure = None;
     // SAFETY: the closure pushes plain values on its own frame and leaves exactly the document, or
     // nothing when the text is not JSON.
@@ -34,7 +40,11 @@ unsafe fn parse(state: *mut lua_State, bytes: &mut [u8]) -> Result<(), String> {
     // SAFETY: the closure's frame has room for the marker; the document goes on top of it.
     unsafe {
         neoc_module::push_array_metatable(state);
-        let mut walk = Walk { state, nodes: tape.0.iter(), marker: ffi::lua_gettop(state) };
+        let mut walk = Walk {
+            state,
+            nodes: tape.0.iter(),
+            marker: ffi::lua_gettop(state),
+        };
         walk.push(0)
     }
 }
@@ -51,13 +61,23 @@ impl Walk<'_, '_> {
     /// Pushes the next node and everything it contains; `depth` is how many containers hold it.
     unsafe fn push(&mut self, depth: usize) -> Result<(), String> {
         // A well-formed tape has a node for every member its containers count.
-        let node = self.nodes.next().copied().unwrap_or(Node::Static(StaticNode::Null));
+        let node = self
+            .nodes
+            .next()
+            .copied()
+            .unwrap_or(Node::Static(StaticNode::Null));
         let state = self.state;
         unsafe {
             match node {
-                Node::String(text) => ffi::lua_pushlstring_(state, text.as_ptr().cast(), text.len()),
-                Node::Static(StaticNode::Null) => ffi::lua_pushlightuserdata(state, std::ptr::null_mut()),
-                Node::Static(StaticNode::Bool(flag)) => ffi::lua_pushboolean(state, c_int::from(flag)),
+                Node::String(text) => {
+                    ffi::lua_pushlstring_(state, text.as_ptr().cast(), text.len())
+                }
+                Node::Static(StaticNode::Null) => {
+                    ffi::lua_pushlightuserdata(state, std::ptr::null_mut())
+                }
+                Node::Static(StaticNode::Bool(flag)) => {
+                    ffi::lua_pushboolean(state, c_int::from(flag))
+                }
                 Node::Static(StaticNode::I64(n)) => ffi::lua_pushnumber(state, n as f64),
                 Node::Static(StaticNode::U64(n)) => ffi::lua_pushnumber(state, n as f64),
                 Node::Static(StaticNode::F64(n)) => ffi::lua_pushnumber(state, n),
@@ -91,9 +111,9 @@ impl Walk<'_, '_> {
         if depth >= MAX_DEPTH {
             return Err(format!("document nests deeper than {MAX_DEPTH} levels"));
         }
-        // SAFETY: state is the running Lua state.
+        // SAFETY: state is the running Lua state. MAX_DEPTH levels of 3 slots fit in Luau's stack.
         let grown = unsafe { ffi::lua_checkstack(self.state, 3) };
-        debug_assert!(grown != 0, "{MAX_DEPTH} levels of 3 slots fit in Luau's stack");
+        debug_assert!(grown != 0, "the stack did not grow");
         Ok(())
     }
 }

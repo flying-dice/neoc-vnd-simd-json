@@ -13,29 +13,43 @@ use neoc_module::mlua::prelude::*;
 /// A document of bench/workloads.lua, by its size's name.
 fn document(size: &str) -> String {
     let lua = Lua::new();
-    let workloads: LuaTable = lua.load(include_str!("../bench/workloads.lua")).eval().expect("workloads.lua runs");
-    let bytes: f64 = workloads.get::<LuaTable>("sizes").unwrap().get(size).unwrap();
-    workloads.get::<LuaFunction>("document").unwrap().call(bytes).unwrap()
+    let workloads: LuaTable = lua
+        .load(include_str!("../bench/workloads.lua"))
+        .eval()
+        .expect("workloads.lua runs");
+    let bytes: f64 = workloads
+        .get::<LuaTable>("sizes")
+        .unwrap()
+        .get(size)
+        .unwrap();
+    workloads
+        .get::<LuaFunction>("document")
+        .unwrap()
+        .call(bytes)
+        .unwrap()
 }
 
-/// A Lua state as neoc sets one up, with the module loaded, and one of its functions.
-fn module(function: &str) -> (Lua, LuaFunction) {
+/// A Lua state as neoc sets one up, and the module's table in it.
+fn module() -> (Lua, LuaTable) {
     let lua = neoc_module::testing::lua();
-    let function = simd_json::simd_json(&lua).and_then(|exports| exports.get(function)).unwrap();
-    (lua, function)
+    let exports = simd_json::simd_json(&lua).unwrap();
+    (lua, exports)
 }
 
 fn decoding(text: String) -> (Lua, LuaFunction, LuaString) {
-    let (lua, decode) = module("decode");
+    let (lua, exports) = module();
     let text = lua.create_string(text).unwrap();
-    (lua, decode, text)
+    (lua, exports.get("decode").unwrap(), text)
 }
 
 fn encoding(text: String) -> (Lua, LuaFunction, LuaValue) {
-    let (lua, decode) = module("decode");
-    let document: LuaValue = decode.call(text).unwrap();
-    let encode = simd_json::simd_json(&lua).and_then(|exports| exports.get("encode")).unwrap();
-    (lua, encode, document)
+    let (lua, exports) = module();
+    let document = exports
+        .get::<LuaFunction>("decode")
+        .unwrap()
+        .call(text)
+        .unwrap();
+    (lua, exports.get("encode").unwrap(), document)
 }
 
 // decode: JSON text to Lua values, through the module's C function.

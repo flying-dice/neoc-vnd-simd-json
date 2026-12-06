@@ -9,7 +9,9 @@ use neoc_module_spec::{Spec, luau_text, run_script};
 /// Named inputs a table cell cannot spell, beyond the ones every module has (`neoc_module_spec::fixture`).
 fn fixture(name: &str) -> Option<String> {
     match name {
-        "a document nested 200 levels deep" => Some(r#"string.rep("[", 200) .. string.rep("]", 200)"#.into()),
+        "a document nested 200 levels deep" => {
+            Some(r#"string.rep("[", 200) .. string.rep("]", 200)"#.into())
+        }
         "text that is not UTF-8" => Some(r#""[\255]""#.into()),
         _ => neoc_module_spec::fixture(name),
     }
@@ -19,17 +21,26 @@ fn fixture(name: &str) -> Option<String> {
 
 #[when(regex = r"^I encode (.+)$")]
 fn encode(world: &mut Spec, value: String) {
-    world.call = Some(format!("simd_json.encode({})", fixture(&value).unwrap_or(value)));
+    world.call = Some(format!(
+        "simd_json.encode({})",
+        fixture(&value).unwrap_or(value)
+    ));
 }
 
 #[when(regex = r"^I decode (.+)$")]
 fn decode(world: &mut Spec, text: String) {
-    world.call = Some(format!("simd_json.decode({})", fixture(&text).unwrap_or_else(|| luau_text(&text))));
+    world.call = Some(format!(
+        "simd_json.decode({})",
+        fixture(&text).unwrap_or_else(|| luau_text(&text))
+    ));
 }
 
 #[when(regex = r"^the JSON (.+) is decoded and encoded again$")]
 fn decode_encode(world: &mut Spec, json: String) {
-    world.call = Some(format!("simd_json.encode((simd_json.decode({})))", luau_text(&json)));
+    world.call = Some(format!(
+        "simd_json.encode((simd_json.decode({})))",
+        luau_text(&json)
+    ));
 }
 
 #[when(regex = r"^the value (.+) is encoded and decoded again$")]
@@ -50,7 +61,8 @@ fn exact_json(world: &mut Spec, json: String) {
 #[then(regex = r"^I get JSON equivalent to (.+)$")]
 fn equivalent_json(world: &mut Spec, json: String) {
     let got = world.value_text();
-    let got_value: serde_json::Value = serde_json::from_str(&got).unwrap_or_else(|e| panic!("{got} is not JSON: {e}"));
+    let got_value: serde_json::Value =
+        serde_json::from_str(&got).unwrap_or_else(|e| panic!("{got} is not JSON: {e}"));
     let want: serde_json::Value = serde_json::from_str(&json).expect("the expected JSON parses");
     assert_eq!(got_value, want, "got {got}");
 }
@@ -64,7 +76,9 @@ struct Sized(usize, String, String);
 /// bench/workloads.lua: the documents the benches time, built here at any size.
 const WORKLOADS: &str = include_str!("../bench/workloads.lua");
 
-#[when(regex = r"^a document of at least (\d+) (KB|MB) holding every kind of JSON value is decoded and encoded again$")]
+#[when(
+    regex = r"^a document of at least (\d+) (KB|MB) holding every kind of JSON value is decoded and encoded again$"
+)]
 fn sized_document(world: &mut Spec, amount: usize, unit: String) {
     let bytes = amount * if unit == "MB" { 1 << 20 } else { 1 << 10 };
     let script = format!(
@@ -79,10 +93,18 @@ fn sized_document(world: &mut Spec, amount: usize, unit: String) {
          print(\"encoded\\t\" .. again)\n"
     );
     let output = run_script(&script);
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let stdout = String::from_utf8(output.stdout).expect("UTF-8 output");
     let line = |prefix: &str| {
-        stdout.lines().find_map(|l| l.strip_prefix(prefix)).unwrap_or_else(|| panic!("no {prefix} line")).to_owned()
+        stdout
+            .lines()
+            .find_map(|l| l.strip_prefix(prefix))
+            .unwrap_or_else(|| panic!("no {prefix} line"))
+            .to_owned()
     };
     *world.state() = Sized(bytes, line("original\t"), line("encoded\t"));
 }
@@ -93,7 +115,9 @@ fn same(a: &serde_json::Value, b: &serde_json::Value) -> bool {
     match (a, b) {
         (Number(x), Number(y)) => x.as_f64() == y.as_f64(),
         (Array(x), Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y)),
-        (Object(x), Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w))),
+        (Object(x), Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
+        }
         _ => a == b,
     }
 }
@@ -101,10 +125,18 @@ fn same(a: &serde_json::Value, b: &serde_json::Value) -> bool {
 #[then(regex = r"^the JSON is equivalent to the original$")]
 fn equivalent_to_original(world: &mut Spec) {
     let Sized(bytes, original, encoded) = world.state::<Sized>();
-    assert!(original.len() >= *bytes, "the document is {} bytes, under {bytes}", original.len());
+    assert!(
+        original.len() >= *bytes,
+        "the document is {} bytes, under {bytes}",
+        original.len()
+    );
     let original: serde_json::Value = serde_json::from_str(original).expect("the original is JSON");
-    let encoded: serde_json::Value = serde_json::from_str(encoded).expect("the encoded text is JSON");
-    assert!(same(&original, &encoded), "the document changed on its way through decode and encode");
+    let encoded: serde_json::Value =
+        serde_json::from_str(encoded).expect("the encoded text is JSON");
+    assert!(
+        same(&original, &encoded),
+        "the document changed on its way through decode and encode"
+    );
 }
 
 fn main() {

@@ -20,7 +20,7 @@ module = ["neoc-module/module"]
 
 [dependencies]
 # One pin for NeoC: neoc-module brings mlua and mlua-ir at NeoC's versions, and the Lua-serde bridge.
-neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "79d2f9968197c7dcf187612cf2f3bc35563982d7", features = ["serde"] }
+neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "e5dfe7f4aca41256cf940eb4b3b0cd84ac274656", features = ["serde"] }
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 # Imported as `simd`, so it does not clash with this library's own name.
@@ -28,7 +28,7 @@ simd = { package = "simd-json", version = "0.19" }
 
 [dev-dependencies]
 # The shared spec (World, steps, standard features) at the same NeoC version; it also turns on neoc_module::testing.
-neoc-module-spec = { git = "https://github.com/flying-dice/neoc", rev = "79d2f9968197c7dcf187612cf2f3bc35563982d7" }
+neoc-module-spec = { git = "https://github.com/flying-dice/neoc", rev = "e5dfe7f4aca41256cf940eb4b3b0cd84ac274656" }
 cucumber = "0.23"
 gungraun = "=0.20.1"
 serde_json = "1"
