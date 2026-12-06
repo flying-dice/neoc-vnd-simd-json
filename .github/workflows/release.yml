@@ -2,8 +2,8 @@
 # arm64 and x86-64 it builds the library, checks it with that release's neoc, packages
 # neoc-<name>-<version>-<target>.tar.gz (the library, types/<name>.d.luau, manifest.json) and its .sha256, specs each
 # unpacked archive, and on a tag v<version> (Cargo.toml's version) attaches them to the GitHub release.
-# A release is built against a NeoC release, never edge, so this names v0.2.0 while ci.yml follows edge; at v0.2.0
-# ci.yml and Cargo.toml's pins move to it too (the kit refuses a release built on a mix).
+# A release is built against a NeoC release, never edge; ci.yml and Cargo.toml's pins name the same v0.2.0 (the kit
+# refuses a release built on a mix).
 name: Release
 on:
   push:
