@@ -1,8 +1,10 @@
-# The module's CI, all in NeoC's reusable workflow at one NeoC version: on Linux amd64 and arm64 the neoc module kit
-# runs the spec with the bench against OpenResty's cjson, the feature and unit coverage gates (100% of lines) and the
-# unit benches; on macOS it runs the spec against a released neoc (skipped for edge, which has no macOS binaries).
-# Until NeoC v0.2.0 is released this follows edge: the kit and workflows of NeoC develop, and neoc-module at a develop
-# commit. At a release, change the ref, `neoc` and the neoc-module pin together (the kit refuses a mix).
+# The module's CI, all in NeoC's reusable workflow at the NeoC version the module builds against. In the module kit, on
+# Linux amd64 and arm64: doctor --strict (the pins and the DRY rules), the spec with the bench against OpenResty's
+# cjson (fails over 1.5x its time, warns over 1.1x), both coverage gates (100% of src/ lines) and the unit benches;
+# on macOS, the spec against that release's neoc (skipped for edge, which has no macOS binaries).
+# One NeoC version: at a release, this ref and `neoc`, release.yml's and the neoc-module and neoc-module-spec pins in
+# Cargo.toml all name it (the kit refuses a mix). Until NeoC v0.2.0 is out this follows edge (NeoC develop) with
+# Cargo.toml pinned to a develop commit; release.yml already names v0.2.0.
 name: CI
 on:
   push:

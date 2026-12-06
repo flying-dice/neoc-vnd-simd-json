@@ -61,21 +61,16 @@ fn equivalent_json(world: &mut Spec, json: String) {
 #[derive(Default)]
 struct Sized(usize, String, String);
 
-/// A record holding every kind of JSON value; the document repeats it until it is big enough.
-const RECORD: &str = r#"'{"id":%d,"name":"item-%d","text":"Zo\\u00eb \\"quoted\\" \\\\ \u{2713}\\nline two","negative":-%d,"fraction":%d.25,"exponent":1.5e3,"yes":true,"no":false,"none":null,"list":[1,"two",3.5,false,null],"empty_list":[],"empty_object":{},"nested":{"deep":{"deeper":[{"key":"value"}]}}}'"#;
+/// bench/workloads.lua: the documents the benches time, built here at any size.
+const WORKLOADS: &str = include_str!("../bench/workloads.lua");
 
 #[when(regex = r"^a document of at least (\d+) (KB|MB) holding every kind of JSON value is decoded and encoded again$")]
 fn sized_document(world: &mut Spec, amount: usize, unit: String) {
     let bytes = amount * if unit == "MB" { 1 << 20 } else { 1 << 10 };
     let script = format!(
-        "local simd_json = require(\"simd_json\")\n\
-         local parts, size, i = {{}}, 0, 0\n\
-         while size < {bytes} do\n\
-             i += 1\n\
-             parts[i] = string.format({RECORD}, i, i, i, i)\n\
-             size += #parts[i] + 1\n\
-         end\n\
-         local document = '{{\"records\":[' .. table.concat(parts, \",\") .. ']}}'\n\
+        "local workloads = (function()\n{WORKLOADS}\nend)()\n\
+         local simd_json = require(\"simd_json\")\n\
+         local document = workloads.document({bytes})\n\
          local value, decode_err = simd_json.decode(document)\n\
          assert(value ~= nil, decode_err and decode_err.message)\n\
          local again, encode_err = simd_json.encode(value)\n\

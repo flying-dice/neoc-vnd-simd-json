@@ -1,14 +1,13 @@
-# simd_json under neoc against cjson as OpenResty ships it. Paths are relative to this file.
+# The module kit's view of simd_json: benched under neoc against cjson as OpenResty ships it. Paths are relative to
+# this file.
 
 [module]
 name = "simd_json"     # the require and grant name
 path = ".."            # its cargo project
 
-[bench]
-script = "bench.lua"
-trials = 8
-max_ratio = 1.5     # fail: more than 50% slower than the reference
-warn_ratio = 1.1    # warn: more than 10% slower
+[bench]                 # bench.lua, 8 trials (the kit's defaults)
+max_ratio = 1.5         # fail: more than 50% slower than the reference
+warn_ratio = 1.1        # warn: more than 10% slower
 
 [[reference]]
 name = "openresty-cjson"

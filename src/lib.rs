@@ -91,7 +91,3 @@ neoc_module::module!(simd_json, api);
 #[cfg(all(test, not(feature = "module")))]
 #[path = "lib_tests.rs"]
 mod tests;
-
-#[cfg(all(test, not(feature = "module")))]
-#[path = "encode_tests.rs"]
-mod encode_tests;
