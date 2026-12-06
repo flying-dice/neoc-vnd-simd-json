@@ -49,7 +49,7 @@ Every check runs in the neoc module kit, the image of the NeoC version this modu
 root. It builds what it tests and writes reports to `bench/out/`:
 
 ```sh
-kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:edge "$@"; }
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.2.0 "$@"; }
 kit doctor --strict             # the pins and the DRY rules, as CI checks them; builds nothing
 kit spec                        # bench against cjson, then every feature against the built library
 kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
@@ -66,7 +66,7 @@ for a NeoC release.
 Two agent skills come with the repository (`git clone --recurse-submodules`, or `git submodule update --init` in a
 clone), linked for Claude Code from `.claude/skills/`: [neoc-module-dev](.agents/skills/neoc-module-dev/SKILL.md), how to
 change a module (the story first, baselines before, numbers after), and
-[executable-specs](.agents/skills/executable-specs/SKILL.md), how to write and keep the Gherkin in `features/`.
+[fd-build](.agents/skills/fd-build/SKILL.md), how to build, starting with the Gherkin in `features/` written from the user stories.
 
 ## Make a new module from this repository
 
@@ -101,10 +101,9 @@ at 100% of `src/` lines. A change is done when all of that passes in CI.
 
 ## NeoC version
 
-This module follows NeoC edge until NeoC v0.2.0 is released: `neoc-module` and `neoc-module-spec` are pinned to a
-`develop` commit, CI calls `native-module-ci.yml@develop` with `neoc: edge`, and the kit is `:edge`. At the release the
-pins become `tag = "v0.2.0"`, CI `@v0.2.0` with `neoc: 0.2.0` and the kit `:0.2.0`. `release.yml` already names v0.2.0,
-since a release is built against a NeoC release, never edge; once everything names it, tag `v<version>` to release.
+This module builds against NeoC v0.2.0: `neoc-module` and `neoc-module-spec` are pinned with `tag = "v0.2.0"`, CI calls
+`native-module-ci.yml@v0.2.0` with `neoc: 0.2.0`, `release.yml` names the same release and the kit is `:0.2.0`. To move
+to a newer NeoC, change all of them together (the kit refuses a mix), then tag `v<version>` to release.
 
 ## Licence
 
