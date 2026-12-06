@@ -2,8 +2,8 @@
 
 The [simd-json](https://github.com/simd-lite/simd-json) crate as a native neoc module: `require("simd_json")`, granted
 as `simd_json`. It ships as a shared library, `neoc-simd_json.so` (`.dylib` on macOS), that `neoc` loads from
-`LUA_CPATH`; nothing is linked into neoc. This repository is also the template every native neoc module starts from:
-[make a new module from it](#make-a-new-module-from-this-repository).
+`LUA_CPATH`; nothing is linked into neoc. This is the reference module for native neoc modules; to start a new one, use
+[neoc-module-template](https://github.com/flying-dice/neoc-module-template) ([a new module](#make-a-new-module)).
 
 ```luau
 local json = require("simd_json")
@@ -31,17 +31,18 @@ into simd-json's serializer: no intermediate tree, no reference per value. The k
 the cjson OpenResty ships, on a 4 KB and a 512 KB document holding every kind of JSON value
 ([`bench/workloads.lua`](bench/workloads.lua)); neoc's time over cjson's:
 
-| operation | GitHub Linux x86-64 | GitHub Linux arm64 | Apple silicon, Docker |
-|---|--:|--:|--:|
-| decode 4 KB | 0.76 | 0.98 | 0.92 |
-| encode 4 KB | 0.75 | 0.79 | 0.75 |
-| decode 512 KB | 0.72 | 0.91 | 0.85 |
-| encode 512 KB | 0.72 | 0.76 | 0.67 |
+| operation | GitHub Linux x86-64 | GitHub Linux arm64 |
+|---|--:|--:|
+| decode 4 KB | 0.76 | 0.92 |
+| encode 4 KB | 0.63 | 0.81 |
+| decode 512 KB | 0.67 | 0.86 |
+| encode 512 KB | 0.60 | 0.77 |
 
-Medians of 8 rotated trials pinned to one CPU, from CI run
-[47588800859](https://github.com/flying-dice/neoc-vnd-simd-json/actions/runs/47588800859) and a local run; simd-json
-uses AVX2 on x86-64. CI fails an operation over 1.5x cjson's time and warns over 1.1x. Of sonic-rs, simd-json and
-serde_json behind the same code, simd-json was the fastest.
+Medians of 8 rotated trials pinned to one CPU, from the v0.2.0 CI run
+[47611183991](https://github.com/flying-dice/neoc-vnd-simd-json/actions/runs/47611183991); simd-json uses AVX2 on
+x86-64. CI fails an operation over 1.5x cjson's time and warns over 1.1x. Of sonic-rs, simd-json and serde_json behind
+the same code, simd-json was the fastest. Both coverage gates, the spec's features and the unit tests, hold at 100% of
+`src/` lines (79 of 79) in that run, on both architectures.
 
 ## Develop
 
@@ -68,36 +69,12 @@ clone), linked for Claude Code from `.claude/skills/`: [neoc-module-dev](.agents
 change a module (the story first, baselines before, numbers after), and
 [fd-build](.agents/skills/fd-build/SKILL.md), how to build, starting with the Gherkin in `features/` written from the user stories.
 
-## Make a new module from this repository
+## Make a new module
 
-A module puts a Luau API on a Rust crate. Create `flying-dice/neoc-vnd-<name>` from
-[neoc-module-template](https://github.com/flying-dice/neoc-module-template) (this repository), clone it with
-`--recurse-submodules`, and replace what is simd_json's:
-
-| file | what to write |
-|---|---|
-| `Cargo.toml` | `[package] name = "neoc-<name>"` and its description; `[lib] name = "<name>"`; your crate in `[dependencies]` instead of simd-json, serde and thiserror (keep `features = ["serde"]` on neoc-module only for a serde format) |
-| `bench/kit.toml` | `[module] name = "<name>"`; `[[reference]]`: the library people use for this today, as OpenResty ships it (`kind = "openresty"`) or plain Lua at a pinned commit (`kind = "lua"`) |
-| `src/lib.rs` | your API, `#[mlua_ir::module("<name>")] mod api { ... }`, then `neoc_module::module!(<name>, api);`; a ```` ```luau ```` example on every function |
-| `src/<file>.rs`, `src/<file>_tests.rs` | the work, on the raw Lua stack where values are many, and its unit tests (`decode.rs` is the pattern) |
-| `types/<name>.d.luau` | delete `simd_json.d.luau`, then `NEOC_REGENERATE=1 cargo test --no-default-features --lib` |
-| `features/*.feature` | your user stories; keep the set's shape: what goes in and comes out, round trips, failures, untrusted input, sizes |
-| `tests/spec.rs` | the steps your stories need; the World, the generic steps and the require, types and performance features come with neoc-module-spec |
-| `bench/workloads.lua` | your inputs, defined once: `bench.lua` times them against the reference, `benches/units.rs` counts their instructions and the size stories use them |
-| `bench/bench.lua`, `benches/units.rs` | your operations, the same calls on both sides; your units, plus a floor that isolates the wrapped crate |
-| `README.md` | what the module is for, its API and its numbers |
-
-Keep everything else as it is: `.cargo/config.toml`, `.github/workflows/`, `.gitignore`, the two skill submodules and
-their `.claude` links, the licences, the gates in `bench/kit.toml`, the NeoC pins, and rustfmt's and clippy's default style. They are the same in every module, and
-what modules share comes from NeoC at one version: `neoc-module` (mlua, mlua-ir, `module!`, the serde bridge, the test
-helpers), `neoc-module-spec` (the spec), the kit image and the reusable workflows. `kit doctor --strict`, the first job
-of CI, refuses a repository that copies any of it or leaves out a template file, naming the rule and the fix (the
-[DRY rules](https://github.com/flying-dice/neoc/blob/develop/tooling/module-kit/README.md#dry-rules)). If your module
-needs something every module would want, add it to NeoC instead.
-
-A module is performance aware from its first commit: the bench gates every operation at 1.5x the reference's time and
-warns over 1.1x, the unit benches give instruction counts to compare against a baseline, and both coverage gates hold
-at 100% of `src/` lines. A change is done when all of that passes in CI.
+Start from [neoc-module-template](https://github.com/flying-dice/neoc-module-template): choose **Use this template** on
+GitHub, create `flying-dice/neoc-vnd-<name>`, clone it with `--recurse-submodules` and follow its README, which renames
+and rewrites it file by file. It carries this module's code under a placeholder name and passes the same CI as it
+stands. This repository stays the reference: the finished form of that example, with its bench numbers.
 
 ## NeoC version
 
