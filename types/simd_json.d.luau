@@ -44,7 +44,7 @@ export type simd_json = {
 	--- local bad, err = simd_json.decode("{bad}")
 	--- assert(bad == nil and err ~= nil and err.kind == "syntax")
 	--- ```
-	decode: (text: string) -> (any, simd_json_DecodeError?),
+	decode: (text: string | buffer) -> (any, simd_json_DecodeError?),
 	--- Write a value as compact JSON. A table whose keys are exactly 1 to n is an array, an empty table
 	--- is `{}` unless it is an array `decode` returned, and any other table is an object whose number
 	--- keys are written as text.

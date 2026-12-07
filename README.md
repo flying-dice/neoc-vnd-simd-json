@@ -1,16 +1,35 @@
 # simd_json for neoc
 
-The [simd-json](https://github.com/simd-lite/simd-json) crate as a native neoc module: `require("simd_json")`, granted
-as `simd_json`. It ships as a shared library, `neoc-simd_json.so` (`.dylib` on macOS), that `neoc` loads from
-`LUA_CPATH`; nothing is linked into neoc. This is the reference module for native neoc modules; to start a new one, use
+The [simd-json](https://github.com/simd-lite/simd-json) crate as a native neoc module, required through a Luau alias and
+granted by its library name, `simd_json`. It ships as a shared library (`.so`, `.dylib` on macOS); nothing is linked
+into neoc. This is the reference module for native neoc modules; to start a new one, use
 [neoc-module-template](https://github.com/flying-dice/neoc-module-template) ([a new module](#make-a-new-module)).
 
-```luau
-local json = require("simd_json")
+## Use it
+
+Put the library in your project under the name `simd_json` (the release archive's `neoc-simd_json.so` is renamed; a
+file's name up to its first dot, without a leading `lib`, is the name you grant), map an alias to it in `.luaurc`, and
+grant it by that name:
+
+```sh
+mkdir -p native
+cp neoc-simd_json.dylib native/simd_json.dylib   # .so on Linux
+echo '{ "aliases": { "simd_json": "./native/simd_json" } }' > .luaurc
+cat > main.luau <<'LUAU'
+local json = require("@simd_json") -- or require("./native/simd_json")
 local doc = assert(json.decode('{"name":"ada","tags":["a","b"],"none":null}'))
 assert(doc.tags[2] == "b" and doc.none == json.null)
-print(json.encode({ name = "ada", tags = { "a", "b" } }))
+print((json.encode({ name = "ada", tags = { "a", "b" } })))
+LUAU
+neoc run --allow simd_json main.luau
+# {"name":"ada","tags":["a","b"]}
 ```
+
+The grant is the library's name, never the alias: `--allow simd_json`, or `NEOC_ALLOW=simd_json`. A script that holds it
+can run any code the library holds; this module reads nothing but its arguments and opens no files or sockets.
+
+The older bare-name way, `require("simd_json")` with `neoc-simd_json.so` on `LUA_CPATH`, still works in neoc v0.3.0
+but is deprecated and will be retired: move to an alias or a relative path.
 
 - `decode(text)` returns plain Luau values. JSON `null` is `simd_json.null`. Decoded arrays are marked, so an empty one
   is written as `[]` again.
@@ -50,7 +69,7 @@ Every check runs in the neoc module kit, the image of the NeoC version this modu
 root. It builds what it tests and writes reports to `bench/out/`:
 
 ```sh
-kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.2.0 "$@"; }
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.0 "$@"; }
 kit doctor --strict             # the pins and the DRY rules, as CI checks them; builds nothing
 kit spec                        # bench against cjson, then every feature against the built library
 kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
@@ -78,9 +97,11 @@ stands. This repository stays the reference: the finished form of that example, 
 
 ## NeoC version
 
-This module builds against NeoC v0.2.0: `neoc-module` and `neoc-module-spec` are pinned with `tag = "v0.2.0"`, CI calls
-`native-module-ci.yml@v0.2.0` with `neoc: 0.2.0`, `release.yml` names the same release and the kit is `:0.2.0`. To move
-to a newer NeoC, change all of them together (the kit refuses a mix), then tag `v<version>` to release.
+This module is moving to NeoC v0.3.0, the release that loads native libraries through aliases. Until it is published,
+`neoc-module` and `neoc-module-spec` in `Cargo.toml` are path dependencies on a local NeoC tree (the `lute` branch), each
+marked `TODO(release)`. At the release, replace both with `git = "https://github.com/flying-dice/neoc", tag = "v0.3.0"`,
+then change the CI `native-module-ci.yml@v0.3.0` ref with `neoc: 0.3.0`, `release.yml` and the kit `:0.3.0` together
+(the kit refuses a mix), run `cargo update -p neoc-module`, and tag `v<version>` to release.
 
 ## Licence
 

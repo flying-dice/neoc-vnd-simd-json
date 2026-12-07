@@ -755,7 +755,7 @@ dependencies = [
 [[package]]
 name = "mlua-ir"
 version = "0.1.0"
-source = "git+https://github.com/flying-dice/mlua-ir.git?rev=c5ff8c72543c684b1063ad21d3d7aeb802102fd1#c5ff8c72543c684b1063ad21d3d7aeb802102fd1"
+source = "git+https://github.com/flying-dice/mlua-ir.git?rev=f54e06639dd3a7bde9806cd82b50620f499f56f2#f54e06639dd3a7bde9806cd82b50620f499f56f2"
 dependencies = [
  "futures",
  "inventory",
@@ -769,7 +769,7 @@ dependencies = [
 [[package]]
 name = "mlua-ir-gen"
 version = "0.1.0"
-source = "git+https://github.com/flying-dice/mlua-ir.git?rev=c5ff8c72543c684b1063ad21d3d7aeb802102fd1#c5ff8c72543c684b1063ad21d3d7aeb802102fd1"
+source = "git+https://github.com/flying-dice/mlua-ir.git?rev=f54e06639dd3a7bde9806cd82b50620f499f56f2#f54e06639dd3a7bde9806cd82b50620f499f56f2"
 dependencies = [
  "mlua-ir",
  "serde_json",
@@ -778,7 +778,7 @@ dependencies = [
 [[package]]
 name = "mlua-ir-macros"
 version = "0.1.0"
-source = "git+https://github.com/flying-dice/mlua-ir.git?rev=c5ff8c72543c684b1063ad21d3d7aeb802102fd1#c5ff8c72543c684b1063ad21d3d7aeb802102fd1"
+source = "git+https://github.com/flying-dice/mlua-ir.git?rev=f54e06639dd3a7bde9806cd82b50620f499f56f2#f54e06639dd3a7bde9806cd82b50620f499f56f2"
 dependencies = [
  "heck",
  "proc-macro-crate",
@@ -814,12 +814,10 @@ dependencies = [
 [[package]]
 name = "neoc-abi"
 version = "0.2.0"
-source = "git+https://github.com/flying-dice/neoc?tag=v0.2.0#9d6310380b2e803d9702660e4067aa0ce5fe9e76"
 
 [[package]]
 name = "neoc-module"
 version = "0.2.0"
-source = "git+https://github.com/flying-dice/neoc?tag=v0.2.0#9d6310380b2e803d9702660e4067aa0ce5fe9e76"
 dependencies = [
  "itoa",
  "mlua",
@@ -832,7 +830,6 @@ dependencies = [
 [[package]]
 name = "neoc-module-spec"
 version = "0.2.0"
-source = "git+https://github.com/flying-dice/neoc?tag=v0.2.0#9d6310380b2e803d9702660e4067aa0ce5fe9e76"
 dependencies = [
  "cucumber",
  "futures",
