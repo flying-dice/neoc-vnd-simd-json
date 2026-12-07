@@ -4,6 +4,8 @@
 # unpacked archive, and on a tag v<version> (Cargo.toml's version) attaches them to the GitHub release.
 # A release is built against a NeoC release, never edge; ci.yml and Cargo.toml's pins name the same v0.2.0 (the kit
 # refuses a release built on a mix).
+# TODO(release): still v0.2.0 because NeoC's v0.3.0 tag, its reusable workflows at that ref and the :0.3.0 kit do not
+# exist yet. Cargo.toml pins a lute commit by rev, so this CI refuses the mix until all move to v0.3.0 together.
 name: Release
 on:
   push:

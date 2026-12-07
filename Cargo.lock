@@ -814,10 +814,12 @@ dependencies = [
 [[package]]
 name = "neoc-abi"
 version = "0.2.0"
+source = "git+https://github.com/flying-dice/neoc?rev=23313132910ed83d870c7b847476c74c54e4cfaa#23313132910ed83d870c7b847476c74c54e4cfaa"
 
 [[package]]
 name = "neoc-module"
 version = "0.2.0"
+source = "git+https://github.com/flying-dice/neoc?rev=23313132910ed83d870c7b847476c74c54e4cfaa#23313132910ed83d870c7b847476c74c54e4cfaa"
 dependencies = [
  "itoa",
  "mlua",
@@ -830,6 +832,7 @@ dependencies = [
 [[package]]
 name = "neoc-module-spec"
 version = "0.2.0"
+source = "git+https://github.com/flying-dice/neoc?rev=23313132910ed83d870c7b847476c74c54e4cfaa#23313132910ed83d870c7b847476c74c54e4cfaa"
 dependencies = [
  "cucumber",
  "futures",

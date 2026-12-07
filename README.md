@@ -7,29 +7,42 @@ into neoc. This is the reference module for native neoc modules; to start a new 
 
 ## Use it
 
-Put the library in your project under the name `simd_json` (the release archive's `neoc-simd_json.so` is renamed; a
-file's name up to its first dot, without a leading `lib`, is the name you grant), map an alias to it in `.luaurc`, and
-grant it by that name:
+Work in a new directory, so nothing of yours is overwritten (in an existing project, merge the alias line into your
+`.luaurc` instead). Put the library in it under the name `simd_json` (the release archive's `neoc-simd_json.so` is
+renamed; a file's name up to its first dot, without a leading `lib`, is the name you grant), map an alias to it in
+`.luaurc`, and grant it by that name:
 
 ```sh
-mkdir -p native
-cp neoc-simd_json.dylib native/simd_json.dylib   # .so on Linux
+mkdir simd-json-demo && cd simd-json-demo
+mkdir native
+cp /path/to/neoc-simd_json.dylib native/simd_json.dylib   # .so on Linux
 echo '{ "aliases": { "simd_json": "./native/simd_json" } }' > .luaurc
-cat > main.luau <<'LUAU'
+cat > demo.luau <<'LUAU'
 local json = require("@simd_json") -- or require("./native/simd_json")
 local doc = assert(json.decode('{"name":"ada","tags":["a","b"],"none":null}'))
 assert(doc.tags[2] == "b" and doc.none == json.null)
 print((json.encode({ name = "ada", tags = { "a", "b" } })))
 LUAU
-neoc run --allow simd_json main.luau
+neoc run --allow simd_json demo.luau
 # {"name":"ada","tags":["a","b"]}
+```
+
+**Typing in luau-lsp.** The generated [`types/simd_json.d.luau`](types/simd_json.d.luau) declares `require("simd_json")`
+only, the legacy import, so luau-lsp rejects `require("@simd_json")` with it. The declaration is generated from the
+schema, so it is not edited in this repository; make a project copy that also accepts the alias, and pass that copy to
+luau-lsp as the definitions file:
+
+```sh
+sed 's|^declare require: ((path: "simd_json") -> simd_json)$|&\n\t\& ((path: "@simd_json") -> simd_json)|' \
+  /path/to/simd_json.d.luau > simd_json.alias.d.luau
 ```
 
 The grant is the library's name, never the alias: `--allow simd_json`, or `NEOC_ALLOW=simd_json`. A script that holds it
 can run any code the library holds; this module reads nothing but its arguments and opens no files or sockets.
 
 The older bare-name way, `require("simd_json")` with `neoc-simd_json.so` on `LUA_CPATH`, still works in neoc v0.3.0
-but is deprecated and will be retired: move to an alias or a relative path.
+but is deprecated and will be retired: move to an alias or a relative path. Its declaration is the shipped
+`types/simd_json.d.luau` as it is.
 
 - `decode(text)` returns plain Luau values. JSON `null` is `simd_json.null`. Decoded arrays are marked, so an empty one
   is written as `[]` again.
@@ -66,10 +79,21 @@ the same code, simd-json was the fastest. Both coverage gates, the spec's featur
 ## Develop
 
 Every check runs in the neoc module kit, the image of the NeoC version this module builds against, from the repository
-root. It builds what it tests and writes reports to `bench/out/`:
+root. It builds what it tests and writes reports to `bench/out/`.
+
+The published `:0.3.0` kit exists only after NeoC v0.3.0 is released. Until then, build the kit locally from NeoC's tree
+at the revision `Cargo.toml` pins (its `tooling/module-kit` README and Dockerfile describe the build), and use that tag:
 
 ```sh
-kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.0 "$@"; }
+git clone https://github.com/flying-dice/neoc && cd neoc && git checkout 23313132910ed83d870c7b847476c74c54e4cfaa
+docker build -f tooling/module-kit/Dockerfile --build-arg REVISION="$(git rev-parse HEAD)" -t neoc-module-kit:dev .
+```
+
+The kit checks the module's pins against its own NeoC, so a locally built `:dev` kit may refuse a `rev` pin as a
+mismatch for a release image; this recipe is untested until the release. After the release, use the published image:
+
+```sh
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.0 "$@"; }   # after the release; before it: neoc-module-kit:dev, built above
 kit doctor --strict             # the pins and the DRY rules, as CI checks them; builds nothing
 kit spec                        # bench against cjson, then every feature against the built library
 kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
@@ -98,8 +122,8 @@ stands. This repository stays the reference: the finished form of that example, 
 ## NeoC version
 
 This module is moving to NeoC v0.3.0, the release that loads native libraries through aliases. Until it is published,
-`neoc-module` and `neoc-module-spec` in `Cargo.toml` are path dependencies on a local NeoC tree (the `lute` branch), each
-marked `TODO(release)`. At the release, replace both with `git = "https://github.com/flying-dice/neoc", tag = "v0.3.0"`,
+`neoc-module` and `neoc-module-spec` in `Cargo.toml` are pinned by `rev` to commit `23313132` of NeoC's `lute` branch, each
+marked `TODO(release)`. At the release, replace each `rev` with `tag = "v0.3.0"`,
 then change the CI `native-module-ci.yml@v0.3.0` ref with `neoc: 0.3.0`, `release.yml` and the kit `:0.3.0` together
 (the kit refuses a mix), run `cargo update -p neoc-module`, and tag `v<version>` to release.
 
