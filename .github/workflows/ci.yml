@@ -3,9 +3,7 @@
 # in bench/kit.toml (fails over max_ratio, warns over warn_ratio), both coverage gates (100% of src/ lines) and the
 # unit benches; on macOS, the spec against that release's neoc.
 # One NeoC version: this ref and `neoc`, release.yml's and the neoc-module and neoc-module-spec pins in Cargo.toml all
-# name v0.2.0 (the kit refuses a mix); to move to a newer NeoC, change all of them together.
-# TODO(release): still v0.2.0 because NeoC's v0.3.0 tag, its reusable workflows at that ref and the :0.3.0 kit do not
-# exist yet. Cargo.toml pins a lute commit by rev, so this CI refuses the mix until all move to v0.3.0 together.
+# name v0.3.0 (the kit refuses a mix); to move to a newer NeoC, change all of them together.
 name: CI
 on:
   push:
@@ -17,6 +15,6 @@ permissions:
   actions: read          # lets the workflow check its own ref against `neoc`
 jobs:
   ci:
-    uses: flying-dice/neoc/.github/workflows/native-module-ci.yml@v0.2.0
+    uses: flying-dice/neoc/.github/workflows/native-module-ci.yml@v0.3.0
     with:
-      neoc: 0.2.0
+      neoc: 0.3.0

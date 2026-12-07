@@ -20,9 +20,7 @@ module = ["neoc-module/module"]
 
 [dependencies]
 # One pin for NeoC: neoc-module brings mlua and mlua-ir at NeoC's versions, and the Lua-serde bridge.
-# TODO(release): pinned to a commit of neoc's `lute` branch because v0.3.0 is not published yet. At the v0.3.0 release,
-# replace `rev = "..."` with `tag = "v0.3.0"` here and on neoc-module-spec, then `cargo update -p neoc-module`.
-neoc-module = { git = "https://github.com/flying-dice/neoc", rev = "23313132910ed83d870c7b847476c74c54e4cfaa", features = ["serde"] }
+neoc-module = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0", features = ["serde"] }
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 # Imported as `simd`, so it does not clash with this library's own name.
@@ -30,8 +28,7 @@ simd = { package = "simd-json", version = "0.19" }
 
 [dev-dependencies]
 # The shared spec (World, steps, standard features) at the same NeoC version; it also turns on neoc_module::testing.
-# TODO(release): the same pin as neoc-module above: `tag = "v0.3.0"` in place of the rev.
-neoc-module-spec = { git = "https://github.com/flying-dice/neoc", rev = "23313132910ed83d870c7b847476c74c54e4cfaa" }
+neoc-module-spec = { git = "https://github.com/flying-dice/neoc", tag = "v0.3.0" }
 cucumber = "0.23"
 gungraun = "=0.20.1"
 serde_json = "1"

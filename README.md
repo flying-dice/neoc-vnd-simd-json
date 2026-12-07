@@ -82,21 +82,8 @@ the same code, simd-json was the fastest. Both coverage gates, the spec's featur
 Every check runs in the neoc module kit, the image of the NeoC version this module builds against, from the repository
 root. It builds what it tests and writes reports to `bench/out/`.
 
-The published `:0.3.0` kit exists only after NeoC v0.3.0 is released. Until then, build the kit locally from NeoC's tree
-at the revision `Cargo.toml` pins (its `tooling/module-kit` README and Dockerfile describe the build), and use that tag:
-
 ```sh
-( git clone https://github.com/flying-dice/neoc /tmp/neoc-kit-src && cd /tmp/neoc-kit-src \
-  && git checkout 23313132910ed83d870c7b847476c74c54e4cfaa \
-  && docker build -f tooling/module-kit/Dockerfile --build-arg REVISION="$(git rev-parse HEAD)" -t neoc-module-kit:dev . )
-```
-
-The subshell leaves you in the module's root, where the `kit` commands below run. The `:dev` kit accepts the `rev`
-pins, but `kit doctor --strict` fails before the release, because it expects CI on NeoC's `develop` kit with
-`neoc: edge`; use plain `kit doctor` until then. After the release, use the published image:
-
-```sh
-kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.0 "$@"; }   # after the release; before it: neoc-module-kit:dev, built above
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.0 "$@"; }
 kit doctor --strict             # the pins and the DRY rules, as CI checks them; builds nothing
 kit spec                        # bench against cjson, then every feature against the built library
 kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
@@ -124,11 +111,10 @@ stands. This repository stays the reference: the finished form of that example, 
 
 ## NeoC version
 
-This module is moving to NeoC v0.3.0, the release that loads native libraries through aliases. Until it is published,
-`neoc-module` and `neoc-module-spec` in `Cargo.toml` are pinned by `rev` to commit `23313132` of NeoC's `lute` branch, each
-marked `TODO(release)`. At the release, replace each `rev` with `tag = "v0.3.0"`,
-then change the CI `native-module-ci.yml@v0.3.0` ref with `neoc: 0.3.0`, `release.yml` and the kit `:0.3.0` together
-(the kit refuses a mix), run `cargo update -p neoc-module`, and tag `v<version>` to release.
+This module builds against NeoC v0.3.0, the release that loads native libraries through aliases. `neoc-module` and
+`neoc-module-spec` in `Cargo.toml`, the `native-module-ci.yml` and `native-module-release.yml` refs with `neoc: 0.3.0`,
+and the kit `:0.3.0` all name that release (the kit refuses a mix). To move to a newer NeoC, change all of them together,
+run `cargo update -p neoc-module`, and tag `v<version>` to release.
 
 ## Licence
 
