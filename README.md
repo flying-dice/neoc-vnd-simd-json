@@ -13,7 +13,7 @@ renamed; a file's name up to its first dot, without a leading `lib`, is the name
 `.luaurc`, and grant it by that name:
 
 ```sh
-mkdir simd-json-demo && cd simd-json-demo
+mkdir simd-json-demo && cd simd-json-demo && {   # stops here if the directory exists
 mkdir native
 cp /path/to/neoc-simd_json.dylib native/simd_json.dylib   # .so on Linux
 echo '{ "aliases": { "simd_json": "./native/simd_json" } }' > .luaurc
@@ -24,6 +24,7 @@ assert(doc.tags[2] == "b" and doc.none == json.null)
 print((json.encode({ name = "ada", tags = { "a", "b" } })))
 LUAU
 neoc run --allow simd_json demo.luau
+}
 # {"name":"ada","tags":["a","b"]}
 ```
 
@@ -85,12 +86,14 @@ The published `:0.3.0` kit exists only after NeoC v0.3.0 is released. Until then
 at the revision `Cargo.toml` pins (its `tooling/module-kit` README and Dockerfile describe the build), and use that tag:
 
 ```sh
-git clone https://github.com/flying-dice/neoc && cd neoc && git checkout 23313132910ed83d870c7b847476c74c54e4cfaa
-docker build -f tooling/module-kit/Dockerfile --build-arg REVISION="$(git rev-parse HEAD)" -t neoc-module-kit:dev .
+( git clone https://github.com/flying-dice/neoc /tmp/neoc-kit-src && cd /tmp/neoc-kit-src \
+  && git checkout 23313132910ed83d870c7b847476c74c54e4cfaa \
+  && docker build -f tooling/module-kit/Dockerfile --build-arg REVISION="$(git rev-parse HEAD)" -t neoc-module-kit:dev . )
 ```
 
-The kit checks the module's pins against its own NeoC, so a locally built `:dev` kit may refuse a `rev` pin as a
-mismatch for a release image; this recipe is untested until the release. After the release, use the published image:
+The subshell leaves you in the module's root, where the `kit` commands below run. The `:dev` kit accepts the `rev`
+pins, but `kit doctor --strict` fails before the release, because it expects CI on NeoC's `develop` kit with
+`neoc: edge`; use plain `kit doctor` until then. After the release, use the published image:
 
 ```sh
 kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.0 "$@"; }   # after the release; before it: neoc-module-kit:dev, built above
