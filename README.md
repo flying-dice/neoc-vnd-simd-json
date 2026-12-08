@@ -5,18 +5,41 @@ granted by its library name, `simd_json`. It ships as a shared library (`.so`, `
 into neoc. This is the reference module for native neoc modules; to start a new one, use
 [neoc-module-template](https://github.com/flying-dice/neoc-module-template) ([a new module](#make-a-new-module)).
 
-## Use it
+## Get the library
 
-Work in a new directory, so nothing of yours is overwritten (in an existing project, merge the alias line into your
-`.luaurc` instead). Put the library in it under the name `simd_json` (the release archive's `neoc-simd_json.so` is
-renamed; a file's name up to its first dot, without a leading `lib`, is the name you grant), map an alias to it in
-`.luaurc`, and grant it by that name:
+Each release has one archive per machine, with a `.sha256` next to it. Nothing fetches it for you: Lute's `lute pkg
+install` gets this repository's source, not the library. Download it once per machine, into a `native/` folder in your
+project:
+
+| machine | `t` | `e` |
+|---|---|---|
+| Linux x86-64 | `x86_64-unknown-linux-gnu` | `so` |
+| Linux arm64 | `aarch64-unknown-linux-gnu` | `so` |
+| macOS arm64 | `aarch64-apple-darwin` | `dylib` |
+| macOS x86-64 | `x86_64-apple-darwin` | `dylib` |
 
 ```sh
-mkdir simd-json-demo && cd simd-json-demo && {   # stops here if the directory exists
-mkdir native
-cp /path/to/neoc-simd_json.dylib native/simd_json.dylib   # .so on Linux
-echo '{ "aliases": { "simd_json": "./native/simd_json" } }' > .luaurc
+v=0.1.0 t=x86_64-unknown-linux-gnu e=so   # your machine's row
+a=neoc-simd_json-$v-$t.tar.gz
+curl -fsSLO "https://github.com/flying-dice/neoc-vnd-simd-json/releases/download/v$v/$a"
+curl -fsSLO "https://github.com/flying-dice/neoc-vnd-simd-json/releases/download/v$v/$a.sha256"
+shasum -a 256 -c "$a.sha256"              # must print OK; stop if it doesn't
+mkdir -p native
+tar xzf "$a" -C native "neoc-simd_json.$e"
+mv "native/neoc-simd_json.$e" "native/simd_json.$e"
+rm "$a" "$a.sha256"
+```
+
+The rename matters: you grant a library by its file name up to the first dot, without a leading `lib`, so
+`simd_json.so` is granted as `simd_json`. Windows has no build; native modules aren't supported there. Don't commit
+`native/`: each machine fetches its own.
+
+## Use it
+
+Map an alias to the library in your project's `.luaurc` (merge the line into an existing one), and grant it by name:
+
+```sh
+echo '{ "aliases": { "simd_json": "./native/simd_json" } }' > .luaurc   # overwrites: merge by hand if you have one
 cat > demo.luau <<'LUAU'
 local json = require("@simd_json") -- or require("./native/simd_json")
 local doc = assert(json.decode('{"name":"ada","tags":["a","b"],"none":null}'))
@@ -24,15 +47,14 @@ assert(doc.tags[2] == "b" and doc.none == json.null)
 print((json.encode({ name = "ada", tags = { "a", "b" } })))
 LUAU
 neoc run --allow simd_json demo.luau
-}
 # {"name":"ada","tags":["a","b"]}
 ```
 
-**As a package** (proposed, [NeoC decision 041](https://github.com/flying-dice/neoc/blob/main/crates/neoc/requirements/decisions/041-an-app-ships-as-one-ntar-per-target.md)). [`loom.config.luau`](loom.config.luau)
-names simd_json as a native package. Once NeoC's release workflow publishes the filled-in manifest (each target's archive
-and its sha256) with the types, an app names simd_json as a dependency, installing downloads no Rust source, and NeoC's
-build puts the right library for each target into the app's `<name>-<version>-<target>.app.ntar`. NeoC's packaging
-prototype ([`tooling/packaging-poc`](https://github.com/flying-dice/neoc/tree/main/tooling/packaging-poc)) does this today from the v0.1.0 release, against its own artifact host.
+**From a package that depends on it.** A package that requires `@simd_json` (such as
+[neoc-rc](https://github.com/flying-dice/neoc-rc)'s `@rc/simd`) finds it through your project's `.luaurc`, so the two
+steps above are all it needs: fetch the library, then alias it as `simd_json`. Building an app with the right library for
+each target (`neoc build`, [NeoC decision 041](https://github.com/flying-dice/neoc/blob/main/crates/neoc/requirements/decisions/041-an-app-ships-as-one-ntar-per-target.md))
+is to take each target's library from these same release archives. That isn't built yet.
 
 **Typing in luau-lsp.** The generated [`types/simd_json.d.luau`](types/simd_json.d.luau) declares `require("simd_json")`
 only, the legacy import, so luau-lsp rejects `require("@simd_json")` with it. The declaration is generated from the
