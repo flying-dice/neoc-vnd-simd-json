@@ -21,14 +21,14 @@ project:
 ```sh
 v=0.1.0 t=x86_64-unknown-linux-gnu e=so   # your machine's row
 a=neoc-simd_json-$v-$t.tar.gz
-curl -fsSLO "https://github.com/flying-dice/neoc-vnd-simd-json/releases/download/v$v/$a"
-curl -fsSLO "https://github.com/flying-dice/neoc-vnd-simd-json/releases/download/v$v/$a.sha256"
-shasum -a 256 -c "$a.sha256"              # must print OK; stop if it doesn't
-mkdir -p native
-tar xzf "$a" -C native "neoc-simd_json.$e"
-mv "native/neoc-simd_json.$e" "native/simd_json.$e"
-rm "$a" "$a.sha256"
+u=https://github.com/flying-dice/neoc-vnd-simd-json/releases/download/v$v
+curl -fsSLO "$u/$a" && curl -fsSLO "$u/$a.sha256" && shasum -a 256 -c "$a.sha256" &&
+  mkdir -p native && tar xzf "$a" -C native "neoc-simd_json.$e" &&
+  mv "native/neoc-simd_json.$e" "native/simd_json.$e" && rm "$a" "$a.sha256"
 ```
+
+The commands are chained, so nothing is unpacked unless both downloads succeed and `shasum` prints `OK`. If it
+fails, delete the downloads and don't use them.
 
 The rename matters: you grant a library by its file name up to the first dot, without a leading `lib`, so
 `simd_json.so` is granted as `simd_json`. Windows has no build; native modules aren't supported there. Don't commit
@@ -36,17 +36,33 @@ The rename matters: you grant a library by its file name up to the first dot, wi
 
 ## Use it
 
-Map an alias to the library in your project's `.luaurc` (merge the line into an existing one), and grant it by name:
+In your project, map an alias to the library in `.luaurc`, adding the line to your existing aliases:
+
+```json
+{ "aliases": { "simd_json": "./native/simd_json" } }
+```
+
+Then grant it by name: `neoc run --allow simd_json main.luau`.
+
+To try it on its own, in a new folder so nothing of yours is overwritten:
 
 ```sh
-echo '{ "aliases": { "simd_json": "./native/simd_json" } }' > .luaurc   # overwrites: merge by hand if you have one
-cat > demo.luau <<'LUAU'
+v=0.1.0 t=x86_64-unknown-linux-gnu e=so   # your machine's row
+mkdir simd-json-demo && cd simd-json-demo && {   # stops here if the folder exists
+a=neoc-simd_json-$v-$t.tar.gz
+u=https://github.com/flying-dice/neoc-vnd-simd-json/releases/download/v$v
+curl -fsSLO "$u/$a" && curl -fsSLO "$u/$a.sha256" && shasum -a 256 -c "$a.sha256" &&
+  mkdir -p native && tar xzf "$a" -C native "neoc-simd_json.$e" &&
+  mv "native/neoc-simd_json.$e" "native/simd_json.$e" && rm "$a" "$a.sha256" &&
+  echo '{ "aliases": { "simd_json": "./native/simd_json" } }' > .luaurc &&
+  cat > demo.luau <<'LUAU' && neoc run --allow simd_json demo.luau
 local json = require("@simd_json") -- or require("./native/simd_json")
 local doc = assert(json.decode('{"name":"ada","tags":["a","b"],"none":null}'))
 assert(doc.tags[2] == "b" and doc.none == json.null)
 print((json.encode({ name = "ada", tags = { "a", "b" } })))
 LUAU
-neoc run --allow simd_json demo.luau
+}
+# neoc-simd_json-0.1.0-x86_64-unknown-linux-gnu.tar.gz: OK
 # {"name":"ada","tags":["a","b"]}
 ```
 
