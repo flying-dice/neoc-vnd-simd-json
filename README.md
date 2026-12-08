@@ -28,6 +28,12 @@ neoc run --allow simd_json demo.luau
 # {"name":"ada","tags":["a","b"]}
 ```
 
+**As a package** (proposed, [NeoC decision 041](https://github.com/flying-dice/neoc/blob/main/crates/neoc/requirements/decisions/041-an-app-ships-as-one-ntar-per-target.md)). [`loom.config.luau`](loom.config.luau)
+names simd_json as a native package. Once NeoC's release workflow publishes the filled-in manifest (each target's archive
+and its sha256) with the types, an app names simd_json as a dependency, installing downloads no Rust source, and NeoC's
+build puts the right library for each target into the app's `<name>-<version>-<target>.app.ntar`. NeoC's packaging
+prototype ([`tooling/packaging-poc`](https://github.com/flying-dice/neoc/tree/main/tooling/packaging-poc)) does this today from the v0.1.0 release, against its own artifact host.
+
 **Typing in luau-lsp.** The generated [`types/simd_json.d.luau`](types/simd_json.d.luau) declares `require("simd_json")`
 only, the legacy import, so luau-lsp rejects `require("@simd_json")` with it. The declaration is generated from the
 schema, so it is not edited in this repository; make a project copy that also accepts the alias, and pass that copy to
