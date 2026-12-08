@@ -1,6 +1,6 @@
--- simd_json as a native package (NeoC decision 040, design 009). An installer reads `package`; NeoC reads `native`.
--- The package an app installs is this manifest with native.abi and each per-target release archive's URL and sha256
--- filled in, plus types/simd_json.d.luau: what NeoC's release workflow is to publish (NeoC story 035; not yet built).
+-- simd_json as a native package (NeoC decision 041, design 009). Loom reads `package`; NeoC's build is to read `native`.
+-- This file is the publisher's input: releasing is to fill in native.abi and each target's archive URL and sha256
+-- (NeoC story 035; not built yet). Until then a user fetches the library by hand (README, "Get the library").
 -- Keep `version` equal to Cargo.toml's.
 return {
 	package = {
