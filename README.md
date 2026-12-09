@@ -1,20 +1,5 @@
 # simd_json for neoc
 
-[![Live CI status](https://github.com/flying-dice/neoc-vnd-simd-json/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/flying-dice/neoc-vnd-simd-json/actions/workflows/ci.yml)
-
-<a href="https://github.com/flying-dice/neoc-vnd-simd-json/actions/workflows/ci.yml">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/flying-dice/neoc-vnd-simd-json/metrics/dashboard.dark.svg">
-    <img alt="Module health dashboard: feature coverage, unit coverage and benchmark history from CI. See CI for details." src="https://raw.githubusercontent.com/flying-dice/neoc-vnd-simd-json/metrics/dashboard.light.svg" width="420">
-  </picture>
-</a>
-
-Feature coverage measures Rust source lines executed through the Gherkin `.feature` files; unit coverage measures the
-same source lines independently through Rust unit tests. Performance shows this module's own measured timings per Linux
-architecture. The dashboard is read from the repository's dedicated `metrics` branch, which the shared native-module CI
-workflow updates after each push or manual run on `main`; a measurement that CI could not collect is shown as
-unavailable. The CI badge above is live.
-
 The [simd-json](https://github.com/simd-lite/simd-json) crate as a native neoc module, required through a Luau alias and
 granted by its library name, `simd_json`. It ships as a shared library (`.so`, `.dylib` on macOS); nothing is linked
 into neoc. This is the reference module for native neoc modules; to start a new one, use
@@ -122,7 +107,7 @@ Decoding walks simd-json's tape of parsed nodes straight onto the Lua stack, and
 into simd-json's serializer: no intermediate tree, no reference per value. The kit's bench times both under neoc against
 the cjson OpenResty ships, on a 4 KB and a 512 KB document holding every kind of JSON value
 ([`bench/workloads.lua`](bench/workloads.lua)). The table is a recorded v0.2.0 snapshot of neoc's time over cjson's, kept
-as the comparison with cjson; the dashboard above tracks this module's own timings over time:
+as the comparison with cjson; the [CI runs](https://github.com/flying-dice/neoc-vnd-simd-json/actions/workflows/ci.yml) track this module's own timings over time:
 
 | operation | GitHub Linux x86-64 | GitHub Linux arm64 |
 |---|--:|--:|
@@ -143,7 +128,7 @@ Every check runs in the neoc module kit, the image of the NeoC version this modu
 root. It builds what it tests and writes reports to `bench/out/`.
 
 ```sh
-kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.2 "$@"; }
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.3 "$@"; }
 kit doctor --strict             # the pins and the DRY rules, as CI checks them; builds nothing
 kit spec                        # bench against cjson, then every feature against the built library
 kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
@@ -171,9 +156,9 @@ stands. This repository stays the reference: the finished form of that example, 
 
 ## NeoC version
 
-This module builds against NeoC v0.3.2, the release that loads native libraries through aliases. `neoc-module` and
-`neoc-module-spec` in `Cargo.toml`, the `native-module-ci.yml` and `native-module-release.yml` refs with `neoc: 0.3.2`,
-and the kit `:0.3.2` all name that release (the kit refuses a mix). To move to a newer NeoC, change all of them together,
+This module builds against NeoC v0.3.3, the release that loads native libraries through aliases. `neoc-module` and
+`neoc-module-spec` in `Cargo.toml`, the `native-module-ci.yml` and `native-module-release.yml` refs with `neoc: 0.3.3`,
+and the kit `:0.3.3` all name that release (the kit refuses a mix). To move to a newer NeoC, change all of them together,
 run `cargo update -p neoc-module`, and tag `v<version>` to release.
 
 ## Licence

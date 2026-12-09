@@ -5,7 +5,7 @@
 return {
 	package = {
 		name = "simd_json",
-		version = "0.1.0",
+		version = "0.1.1",
 		dependencies = {},
 	},
 	native = {
