@@ -2,13 +2,13 @@
     "attempt": 1, 
     "jobs": {
         "one NeoC version": "success", 
-        "spec (aarch64-apple-darwin)": "success", 
-        "kit (linux/arm64)": "success", 
         "kit (linux/amd64)": "success", 
-        "spec (x86_64-apple-darwin)": "success"
+        "kit (linux/arm64)": "success", 
+        "spec (x86_64-apple-darwin)": "success", 
+        "spec (aarch64-apple-darwin)": "success"
     }, 
-    "commit": "197352757a47ca613ea9c1312deaedd802878516", 
-    "run_number": 22, 
+    "commit": "d081c2bd6035f14c34f83fc3ebda3120c4efc350", 
+    "run_number": 23, 
     "platforms": {
         "arm64": {
             "coverage": {
@@ -22,11 +22,12 @@
                 }
             }, 
             "timings": {
-                "decode_large": 3622.1955000000003, 
-                "decode_small": 31.387999999999998, 
-                "encode_small": 28.203, 
-                "encode_large": 3238.649
-            }
+                "decode_large": 3690.2235, 
+                "decode_small": 30.969999999999995, 
+                "encode_small": 28.1145, 
+                "encode_large": 3280.001
+            }, 
+            "fingerprint": "ad30f2f1481a26f0b804b78e39e6d91e63e8995e4dd06a65da359afe5e7d1957"
         }, 
         "amd64": {
             "coverage": {
@@ -40,15 +41,16 @@
                 }
             }, 
             "timings": {
-                "decode_large": 2914.5295, 
-                "decode_small": 20.4845, 
-                "encode_small": 16.7, 
-                "encode_large": 1964.739
-            }
+                "decode_large": 2629.3534999999997, 
+                "decode_small": 21.891, 
+                "encode_small": 19.634999999999998, 
+                "encode_large": 2237.341
+            }, 
+            "fingerprint": "1577b8299f01265b57ff779b7a7ff1f5de15bf9cd3787243334a94e46d09921b"
         }
     }, 
-    "run_id": 48207369359, 
+    "run_id": 48280753084, 
     "status": "success", 
-    "runtime": "0.3.0", 
-    "date": "2026-12-09T01:44:27Z"
+    "runtime": "0.3.1", 
+    "date": "2026-12-09T10:24:18Z"
 }
