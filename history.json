@@ -8,16 +8,16 @@
             "kit (linux/amd64)": "success", 
             "spec (x86_64-apple-darwin)": "success"
         }, 
-        "runtime": "0.3.0", 
+        "commit": "197352757a47ca613ea9c1312deaedd802878516", 
         "run_number": 22, 
         "platforms": {
             "arm64": {
                 "coverage": {
-                    "units": {
+                    "features": {
                         "total": 79, 
                         "covered": 79
                     }, 
-                    "features": {
+                    "units": {
                         "total": 79, 
                         "covered": 79
                     }
@@ -31,11 +31,11 @@
             }, 
             "amd64": {
                 "coverage": {
-                    "units": {
+                    "features": {
                         "total": 79, 
                         "covered": 79
                     }, 
-                    "features": {
+                    "units": {
                         "total": 79, 
                         "covered": 79
                     }
@@ -49,12 +49,12 @@
             }
         }, 
         "status": "success", 
-        "commit": "197352757a47ca613ea9c1312deaedd802878516", 
-        "date": "2026-12-09T01:44:27Z", 
-        "run_id": 48207369359
+        "run_id": 48207369359, 
+        "runtime": "0.3.0", 
+        "date": "2026-12-09T01:44:27Z"
     },
     {
-        "attempt": 1, 
+        "date": "2026-12-09T10:24:18Z", 
         "jobs": {
             "one NeoC version": "success", 
             "kit (linux/amd64)": "success", 
@@ -62,16 +62,16 @@
             "spec (aarch64-apple-darwin)": "success", 
             "spec (x86_64-apple-darwin)": "success"
         }, 
-        "runtime": "0.3.1", 
+        "commit": "d081c2bd6035f14c34f83fc3ebda3120c4efc350", 
         "run_number": 23, 
         "platforms": {
             "arm64": {
                 "coverage": {
-                    "features": {
+                    "units": {
                         "total": 79, 
                         "covered": 79
                     }, 
-                    "units": {
+                    "features": {
                         "total": 79, 
                         "covered": 79
                     }
@@ -86,11 +86,11 @@
             }, 
             "amd64": {
                 "coverage": {
-                    "features": {
+                    "units": {
                         "total": 79, 
                         "covered": 79
                     }, 
-                    "units": {
+                    "features": {
                         "total": 79, 
                         "covered": 79
                     }
@@ -105,9 +105,9 @@
             }
         }, 
         "run_id": 48280753084, 
-        "date": "2026-12-09T10:24:18Z", 
-        "commit": "d081c2bd6035f14c34f83fc3ebda3120c4efc350", 
-        "status": "success"
+        "status": "success", 
+        "runtime": "0.3.1", 
+        "attempt": 1
     },
     {
         "attempt": 1, 
@@ -118,16 +118,16 @@
             "spec (aarch64-apple-darwin)": "success", 
             "spec (x86_64-apple-darwin)": "success"
         }, 
-        "commit": "d081c2bd6035f14c34f83fc3ebda3120c4efc350", 
+        "runtime": "0.3.1", 
         "run_number": 24, 
         "platforms": {
             "arm64": {
                 "coverage": {
-                    "units": {
+                    "features": {
                         "total": 79, 
                         "covered": 79
                     }, 
-                    "features": {
+                    "units": {
                         "total": 79, 
                         "covered": 79
                     }
@@ -142,11 +142,11 @@
             }, 
             "amd64": {
                 "coverage": {
-                    "units": {
+                    "features": {
                         "total": 79, 
                         "covered": 79
                     }, 
-                    "features": {
+                    "units": {
                         "total": 79, 
                         "covered": 79
                     }
@@ -161,8 +161,64 @@
             }
         }, 
         "run_id": 48282202512, 
+        "date": "2026-12-09T10:32:38Z", 
+        "commit": "d081c2bd6035f14c34f83fc3ebda3120c4efc350", 
+        "status": "success"
+    },
+    {
+        "attempt": 1, 
+        "jobs": {
+            "one NeoC version": "success", 
+            "kit (linux/amd64)": "success", 
+            "kit (linux/arm64)": "success", 
+            "spec (aarch64-apple-darwin)": "success", 
+            "spec (x86_64-apple-darwin)": "success"
+        }, 
+        "commit": "a9d2d805c04f4fb0b11ae932ef29023e9eec35cf", 
+        "run_number": 25, 
+        "platforms": {
+            "arm64": {
+                "coverage": {
+                    "units": {
+                        "total": 79, 
+                        "covered": 79
+                    }, 
+                    "features": {
+                        "total": 79, 
+                        "covered": 79
+                    }
+                }, 
+                "timings": {
+                    "decode_large": 2716.738, 
+                    "decode_small": 22.4165, 
+                    "encode_large": 2275.07, 
+                    "encode_small": 19.758999999999997
+                }, 
+                "fingerprint": "9e3655bfb2abed7aced9a244d518e0ff5cefd021766fc9727d2be53da4cc921d"
+            }, 
+            "amd64": {
+                "coverage": {
+                    "units": {
+                        "total": 79, 
+                        "covered": 79
+                    }, 
+                    "features": {
+                        "total": 79, 
+                        "covered": 79
+                    }
+                }, 
+                "timings": {
+                    "decode_large": 2698.84, 
+                    "decode_small": 21.744, 
+                    "encode_large": 2210.6435, 
+                    "encode_small": 19.213
+                }, 
+                "fingerprint": "911e09ce8573e7bd93db7f062aa0e326c28e5fd5b71a6c5515a7db7279ccabe6"
+            }
+        }, 
+        "run_id": 48291554525, 
         "status": "success", 
-        "runtime": "0.3.1", 
-        "date": "2026-12-09T10:32:38Z"
+        "runtime": "0.3.2", 
+        "date": "2026-12-09T11:27:27Z"
     }
 ]
