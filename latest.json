@@ -1,11 +1,11 @@
 {
-    "attempt": 1, 
+    "attempt": 3, 
     "jobs": {
         "one NeoC version": "success", 
         "kit (linux/amd64)": "success", 
         "kit (linux/arm64)": "success", 
-        "spec (aarch64-apple-darwin)": "success", 
-        "spec (x86_64-apple-darwin)": "success"
+        "spec (x86_64-apple-darwin)": "success", 
+        "spec (aarch64-apple-darwin)": "success"
     }, 
     "commit": "a9d2d805c04f4fb0b11ae932ef29023e9eec35cf", 
     "run_number": 25, 
@@ -24,8 +24,8 @@
             "timings": {
                 "decode_large": 2716.738, 
                 "decode_small": 22.4165, 
-                "encode_large": 2275.07, 
-                "encode_small": 19.758999999999997
+                "encode_small": 19.758999999999997, 
+                "encode_large": 2275.07
             }, 
             "fingerprint": "9e3655bfb2abed7aced9a244d518e0ff5cefd021766fc9727d2be53da4cc921d"
         }, 
@@ -43,8 +43,8 @@
             "timings": {
                 "decode_large": 2698.84, 
                 "decode_small": 21.744, 
-                "encode_large": 2210.6435, 
-                "encode_small": 19.213
+                "encode_small": 19.213, 
+                "encode_large": 2210.6435
             }, 
             "fingerprint": "911e09ce8573e7bd93db7f062aa0e326c28e5fd5b71a6c5515a7db7279ccabe6"
         }
