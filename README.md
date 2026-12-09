@@ -100,7 +100,7 @@ sed 's|^declare require: ((path: "simd_json") -> simd_json)$|&\n\t\& ((path: "@s
 The grant is the library's name, never the alias: `--allow simd_json`, or `NEOC_ALLOW=simd_json`. A script that holds it
 can run any code the library holds; this module reads nothing but its arguments and opens no files or sockets.
 
-The older bare-name way, `require("simd_json")` with `neoc-simd_json.so` on `LUA_CPATH`, still works in neoc v0.3.1
+The older bare-name way, `require("simd_json")` with `neoc-simd_json.so` on `LUA_CPATH`, still works in neoc v0.3.2
 but is deprecated and will be retired: move to an alias or a relative path. Its declaration is the shipped
 `types/simd_json.d.luau` as it is.
 
@@ -143,7 +143,7 @@ Every check runs in the neoc module kit, the image of the NeoC version this modu
 root. It builds what it tests and writes reports to `bench/out/`.
 
 ```sh
-kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.1 "$@"; }
+kit() { docker run --rm -v "$PWD:/work" -v neoc-kit-cache:/cache ghcr.io/flying-dice/neoc-module-kit:0.3.2 "$@"; }
 kit doctor --strict             # the pins and the DRY rules, as CI checks them; builds nothing
 kit spec                        # bench against cjson, then every feature against the built library
 kit spec --coverage --no-bench  # feature coverage: 100% of src/ lines, through the features alone
@@ -171,9 +171,9 @@ stands. This repository stays the reference: the finished form of that example, 
 
 ## NeoC version
 
-This module builds against NeoC v0.3.1, the release that loads native libraries through aliases. `neoc-module` and
-`neoc-module-spec` in `Cargo.toml`, the `native-module-ci.yml` and `native-module-release.yml` refs with `neoc: 0.3.1`,
-and the kit `:0.3.1` all name that release (the kit refuses a mix). To move to a newer NeoC, change all of them together,
+This module builds against NeoC v0.3.2, the release that loads native libraries through aliases. `neoc-module` and
+`neoc-module-spec` in `Cargo.toml`, the `native-module-ci.yml` and `native-module-release.yml` refs with `neoc: 0.3.2`,
+and the kit `:0.3.2` all name that release (the kit refuses a mix). To move to a newer NeoC, change all of them together,
 run `cargo update -p neoc-module`, and tag `v<version>` to release.
 
 ## Licence
